@@ -4,8 +4,8 @@
 //
 //   op = 00 : ADD   (fp_add, sub = 0)
 //   op = 01 : SUB   (fp_add, sub = 1)
-//   op = 10 : MUL   (fp_mul_stub until Member 2's module lands)
-//   op = 11 : DIV   (fp_div_stub until Member 2's module lands)
+//   op = 10 : MUL   (fp_mul until Member 2's module lands)
+//   op = 11 : DIV   (fp_div until Member 2's module lands)
 //
 // Combinational, single-cycle.  The stub sockets keep the integration path
 // simulatable; stub_active is asserted whenever a stubbed op produced the
@@ -60,7 +60,7 @@ module fpu_top (
     wire        mul_inx;
     wire        mul_stub;
 
-    fp_mul_stub u_mul (
+    fp_mul u_mul (
         .a          (a),
         .b          (b),
         .result     (mul_result),
@@ -78,7 +78,7 @@ module fpu_top (
     wire        div_inx;
     wire        div_stub;
 
-    fp_div_stub u_div (
+    fp_div u_div (
         .a          (a),
         .b          (b),
         .result     (div_result),

@@ -5,6 +5,13 @@
 // Runs the add/sub vectors through fpu_top's op decode, then checks that the
 // MUL/DIV sockets are wired and flagged as stubs (stub_active = 1).
 //=============================================================================
+`timescale 1ns / 1ps
+//=============================================================================
+// tb_fpu_top - integration test for the top-level FPU
+//
+// Runs the add/sub/mul/div vectors through fpu_top's op decode and checks
+// result, flags, and that stub_active stays 0 (all four ops are real now).
+//=============================================================================
 module tb_fpu_top;
 
     reg  [1:0]  op;
@@ -70,23 +77,6 @@ module tb_fpu_top;
         end
     endtask
 
-    task check_stub;
-        input [1:0] op_mode;
-        begin
-            op = op_mode;
-            a  = 32'h3F800000;
-            b  = 32'h40000000;
-            #1;
-            total = total + 1;
-            if ((result !== 32'h7FC00000) || (stub_active !== 1'b1) ||
-                (got_flags !== 4'b0000)) begin
-                errors = errors + 1;
-                $display("STUB MISMATCH op=%b result=%08x stub=%b flags=%b",
-                         op, result, stub_active, got_flags);
-            end
-        end
-    endtask
-
     initial begin
         total  = 0;
         errors = 0;
@@ -96,9 +86,8 @@ module tb_fpu_top;
 
         run_vectors("add_vectors.txt", 2'b00);
         run_vectors("sub_vectors.txt", 2'b01);
-
-        check_stub(2'b10);
-        check_stub(2'b11);
+        run_vectors("mul_vectors.txt", 2'b10);
+        run_vectors("div_vectors.txt", 2'b11);
 
         if (errors == 0)
             $display("RESULT: PASS (%0d vectors)", total);
