@@ -121,7 +121,7 @@ class CircuitTopologyExtractor:
 def image_to_circuit_json(image_path: str, model_path: str = "./cv_module/models/best.pt") -> dict:
     """
     YOLO-only implementation (proximity-based connections).
-    Falls back to yolov8n.pt baseline if custom model not found.
+    Requires circuit-specific trained weights; never fabricates detections.
     """
     from ultralytics import YOLO
 
