@@ -401,7 +401,7 @@ def export_module(json_input: str, export_format: str = "spice") -> dict:
     Input:  JSON string with 'components' and 'connections'
     Output: dict with export result or error
     """
-    if not json_input or not json_input.strip():
+    if not isinstance(json_input, str) or not json_input.strip():
         return {"status": "error", "message": "Input is empty."}
 
     if export_format not in VALID_FORMATS:
