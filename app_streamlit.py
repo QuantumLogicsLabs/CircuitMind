@@ -1,5 +1,6 @@
 """CircuitMind 2.0 — modular local engineering workspace."""
 import json
+import os
 import base64
 import traceback
 from dotenv import load_dotenv
