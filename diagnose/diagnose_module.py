@@ -228,6 +228,19 @@ def diagnose_circuit(circuit: dict) -> dict:
             "suggestion": "Ensure all terminals of this component are properly connected in the circuit paths."
         })
 
+    def add(code, message, severity, suggestion):
+        if message:
+            issues.append({"severity": severity, "code": code,
+                           "message": message.split(": ", 1)[-1], "suggestion": suggestion})
+
+    for message in check_current_limiting(normalized_comps):
+        add("MISSING_CURRENT_LIMIT", message, "error", "Add an appropriate current-limiting resistor.")
+    add("NO_CONNECTIONS", check_empty_connections(connections), "error", "Connect the components.")
+    for message in check_short_circuit(connections):
+        add("SHORT_CIRCUIT", message, "error", "Check the supply-to-ground path before energizing.")
+    add("CAPACITOR_POLARITY", check_capacitor_polarity(normalized_comps, connections), "warning", "Verify polarity if the capacitor is polarized.")
+    add("NO_GROUND", check_ground_present(normalized_comps, connections), "info", "Verify the return path or reference node.")
+
     # Backward compatibility: extract plain text strings for legacy frontends
     legacy_issues = [f"{i['severity'].capitalize()}: {i['message']}" for i in issues]
 
