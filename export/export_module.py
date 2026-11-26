@@ -443,7 +443,7 @@ def export_module(json_input: str, export_format: str = "spice") -> dict:
 
     if export_format == "svg":
         try:
-            svg_markup = generate_svg(name, components)
+            svg_markup = generate_svg(name, [_fuzzy_match(_normalize(c)) for c in components])
         except RuntimeError as e:
             return {"status": "error", "message": str(e)}
         return {
