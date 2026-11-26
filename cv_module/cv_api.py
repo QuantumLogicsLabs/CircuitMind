@@ -57,6 +57,9 @@ async def process_image(image):
         if tmp_path:
             Path(tmp_path).unlink(missing_ok=True)
 
+@router.post('/image-to-circuit')
+async def image_to_circuit(image: UploadFile = File(...)):
+    return {'success': True, 'model_used': 'custom', 'data': await process_image(image)}
 
 @router.post("/batch-process")
 async def batch_process(
