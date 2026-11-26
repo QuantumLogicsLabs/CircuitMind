@@ -190,6 +190,8 @@ def generate_circuit(user_prompt: str) -> dict:
     except ValueError as e:
         return {"error": str(e), "error_code": "INVALID_INPUT", "components": [], "connections": []}
 
+    if os.getenv("CIRCUITMIND_OFFLINE", "").lower() in {"1", "true", "yes"}:
+        return generate_with_rules(clean_prompt)
     try:
         logger.info("Attempting LLM generation via Groq")
         return generate_with_llm(clean_prompt)
