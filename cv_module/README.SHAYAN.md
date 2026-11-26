@@ -135,7 +135,7 @@ import requests
 with open('circuit.png', 'rb') as f:
     files = {'image': f}
     response = requests.post(
-        'http://localhost:8000/api/v1/cv/image-to-circuit',
+        'http://localhost:8000/cv/image-to-circuit',
         files=files
     )
     circuit_data = response.json()['data']
