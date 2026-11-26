@@ -425,6 +425,9 @@ def export_module(json_input: str, export_format: str = "spice") -> dict:
     components  = data["components"]
     connections = data["connections"]
 
+    if not isinstance(name, str) or not all(isinstance(items, list) and all(isinstance(item, str) and item.strip() for item in items) for items in (components, connections)):
+        return {"status": "error", "message": "Circuit name must be text and components/connections must be lists of nonempty strings."}
+
     logger.info(f"Exporting '{name}' as {export_format}")
 
     if export_format == "spice":
