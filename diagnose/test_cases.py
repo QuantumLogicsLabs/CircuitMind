@@ -5,7 +5,7 @@ diagnose/test_cases.py
 Test cases for diagnose_module.py
 """
 
-from diagnose_module import diagnose_circuit
+from diagnose.diagnose_module import diagnose_circuit
 import json
 
 test_cases = [
