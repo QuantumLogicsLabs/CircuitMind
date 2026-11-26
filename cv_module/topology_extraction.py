@@ -218,7 +218,7 @@ def generate_circuit_netlist(image_path: str, model_path: str) -> str:
         "metadata": {
             "total_components": len(components),
             "total_connections": len(connections),
-            "engine_status": "production",
+            "engine_status": "heuristic",
         },
         "components": [
             {"id": c["id"], "type": c["type"],
