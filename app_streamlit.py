@@ -84,29 +84,43 @@ elif page == 'Circuit editor':
         submitted = st.form_submit_button('Validate and save', type='primary')
     if submitted:
         try:
-            data = json.loads(json_input3)
-
-            if isinstance(data, dict) and "circuit_json" in data:
-                data = data["circuit_json"]
-
-            result = export_module(json.dumps(data), export_format=fmt)
-
-            st.session_state["export_result"] = result
-            st.session_state["export_format"] = fmt
-
-        except json.JSONDecodeError as e:
-            st.session_state["export_result"] = {
-                "status": "error",
-                "message": f"Invalid JSON: {e}",
-            }
-
-    if "export_result" in st.session_state:
-        result = st.session_state["export_result"]
-        fmt_used = st.session_state.get("export_format", "spice")
-
-        if result.get("error") or result.get("status") == "error":
-            message = result.get("error") or result.get("message") or "Export request failed"
-            st.error(message)
+            save(parse_circuit(raw)); st.success('Saved successfully.')
+        except ValueError as exc:
+            st.error(str(exc))
+    download_json()
+elif page == 'Analyze':
+    if st.button('Run explanation and diagnosis', type='primary'):
+        st.session_state.analysis_result = services.analyze(circuit)
+    if 'analysis_result' in st.session_state:
+        result = st.session_state.analysis_result
+        diag = result['diagnosis']; exp = result['explanation']
+        a,b,c = st.columns(3)
+        for col, key in zip((a,b,c), ('errors','warnings','info')):
+            col.metric(key.title(), diag['summary'][key])
+        st.subheader('Explanation'); st.write(exp.get('explanation',''))
+        st.write(exp.get('flow_description',''))
+        for warning in exp.get('warnings', []): st.warning(warning)
+        st.subheader('Diagnosis')
+        if diag['passed']: st.success('No blocking issues detected by the available rules.')
+        for issue in diag['issues']:
+            {'error':st.error,'warning':st.warning}.get(issue['severity'],st.info)(issue['message'])
+            st.caption(issue.get('suggestion',''))
+        st.download_button('Download analysis', json.dumps(result, indent=2), 'analysis.json', 'application/json')
+elif page == 'Export':
+    fmt = st.radio('Format', ['svg','spice','gate_json'], horizontal=True)
+    st.warning('SVG and SPICE are simplified component-list representations, not verified wiring or simulation results.')
+    if st.button('Prepare export', type='primary'):
+        st.session_state.export_result = services.export(circuit, fmt)
+    result = st.session_state.get('export_result', {})
+    if result.get('status') == 'error': st.error(result['message'])
+    elif result.get('status') == 'success':
+        actual = result['format']
+        if actual == 'svg':
+            data = result['svg_markup']; b64 = base64.b64encode(data.encode()).decode()
+            st.markdown(f'<img style="width:100%;max-width:650px;background:white;border-radius:12px" src="data:image/svg+xml;base64,{b64}">', unsafe_allow_html=True)
+            st.download_button('Download SVG', data, 'circuit.svg', 'image/svg+xml')
+        elif actual == 'spice':
+            data = result['spice_netlist']; st.code(data); st.download_button('Download SPICE', data, 'circuit.sp', 'text/plain')
         else:
             st.json(result)
 
