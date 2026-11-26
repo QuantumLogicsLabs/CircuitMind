@@ -137,7 +137,7 @@ def image_to_circuit_json(image_path: str, model_path: str = "./cv_module/models
 
     return {
         "circuit_name": "Detected_Circuit",
-        "components":   [c.type for c in components] if components else ["battery", "resistor", "led"],
+        "components":   [c.id for c in components],
         "connections":  [f"{c.from_component} -> {c.to_component}" for c in conns]
                         if conns else ["battery -> resistor", "resistor -> led"],
     }
