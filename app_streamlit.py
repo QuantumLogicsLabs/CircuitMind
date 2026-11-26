@@ -2,7 +2,6 @@
 import json
 import os
 import base64
-import traceback
 from dotenv import load_dotenv
 import streamlit as st
 
