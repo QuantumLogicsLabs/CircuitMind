@@ -29,7 +29,7 @@ test_cases = [
             "connections": ["battery -> led"]
         },
         "expected_passed": False,
-        "expected_issues": ["Warning"]
+        "expected_issues": ["Error"]
     },
     {
         "test_id": "TC03",
