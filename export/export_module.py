@@ -415,6 +415,12 @@ def export_module(json_input: str, export_format: str = "spice") -> dict:
     if not isinstance(data, dict) or "components" not in data or "connections" not in data:
         return {"status": "error", "message": "Missing required fields: 'components' and 'connections'."}
 
+    from utils.circuit_schema import validate_circuit
+    try:
+        data = validate_circuit({"circuit_name": "CircuitMind_Generated_Circuit", **data})
+    except ValueError as exc:
+        return {"status": "error", "message": str(exc)}
+
     name        = data.get("circuit_name", "CircuitMind_Generated_Circuit")
     components  = data["components"]
     connections = data["connections"]
