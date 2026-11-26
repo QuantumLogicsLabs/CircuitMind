@@ -176,7 +176,7 @@ class TestDiagnose:
         result = diagnose_circuit(LED_CIRCUIT)
         assert "passed" in result
         assert "issues" in result
-        assert isinstance(result["issues"], list)
+        assert isinstance(result["legacy_issues"], list)
     
     def test_switch_short_detected(self):
         circuit = {
