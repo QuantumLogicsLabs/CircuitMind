@@ -233,6 +233,8 @@ def generate_hint(payload: dict) -> dict:
                 "circuit_name": circuit_name,
             }
 
+    if os.getenv("CIRCUITMIND_OFFLINE", "").lower() in {"1", "true", "yes"}:
+        return {"hint": _hint_with_rules(payload), "source": "rule-based"}
     try:
         hint_text = _hint_with_llm(payload)
         source = "llm"
