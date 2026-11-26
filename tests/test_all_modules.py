@@ -199,7 +199,7 @@ class TestDiagnose:
 
         result = diagnose_circuit(circuit)
 
-        assert any("polarity" in i.lower() for i in result["issues"])
+        assert any("polarity" in i.lower() for i in result["legacy_issues"])
 
 
     def test_led_polarity_does_not_count_for_capacitor(self):
