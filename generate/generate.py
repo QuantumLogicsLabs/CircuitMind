@@ -150,7 +150,7 @@ def generate_with_llm(prompt: str) -> dict:
     if not api_key:
         raise RuntimeError("GROQ_API_KEY not set in environment")
 
-    client = Groq(api_key=api_key)
+    client = Groq(api_key=api_key, timeout=20.0, max_retries=1)
     completion = client.chat.completions.create(
         model="llama-3.3-70b-versatile",
         messages=[
