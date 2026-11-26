@@ -162,7 +162,7 @@ def check_capacitor_polarity(components: list, connections: list) -> str | None:
 
     for path in _parse_connections(connections):
         for node in path:
-            n = _normalize(node)
+            n = node.strip().lower()
 
             # Only inspect capacitor nodes
             if "capacitor" not in n:
