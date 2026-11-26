@@ -1,5 +1,5 @@
 import json
-from export_module import export_module
+from export.export_module import export_module
 
 #1: LED Circuit
 led = '''{"circuit_name": "LED Circuit", "components": ["battery", "resistor", "led"], "connections": ["battery -> resistor -> led"]}'''
