@@ -431,7 +431,7 @@ def export_module(json_input: str, export_format: str = "spice") -> dict:
     logger.info(f"Exporting '{name}' as {export_format}")
 
     if export_format == "spice":
-        spice = generate_spice(name, components)
+        spice = generate_spice(name, [_fuzzy_match(_normalize(c)) for c in components])
         return {
             "status":        "success",
             "format":        "spice",
