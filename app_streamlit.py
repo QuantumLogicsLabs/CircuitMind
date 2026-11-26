@@ -23,56 +23,48 @@ def save(circuit):
     st.session_state.pop('analysis_result', None)
     st.session_state.pop('export_result', None)
 
-# ── API WRAPPER FUNCTIONS (Local) ─────────────────────────────────────────────
+with st.sidebar:
+    st.title('⚡ CircuitMind')
+    st.caption('ENGINEERING STUDIO / V2.0')
+    page = st.radio('Workspace', ['Overview', 'Generate', 'Circuit editor', 'Analyze', 'Export', 'Logic tutor', 'Truth table', 'AI assistant', 'Image recognition'])
+    st.divider()
+    offline = st.toggle('Offline mode', value=os.getenv('CIRCUITMIND_OFFLINE', '').lower() in {'1','true','yes'}, help='Disable AI calls for this UI session.')
+    st.caption('Offline rules' if offline or not os.getenv('GROQ_API_KEY') else 'Groq configured')
+    st.caption('Educational tool · not an electrical safety certification.')
 
-def _catch_errors(func, *args, **kwargs):
-    try:
-        res = func(*args, **kwargs)
-        # If the function itself returns an error dict, pass it through
-        if isinstance(res, dict) and "error" in res:
-            return res
-        return res
-    except Exception as e:
-        return {"error": f"Internal Error: {str(e)}"}
+circuit = st.session_state.circuit
+st.caption('CIRCUITMIND / ' + page.upper())
+st.title(page)
+st.caption('Active circuit: ' + circuit['circuit_name'])
 
-def generate_circuit(prompt):
-    return _catch_errors(_generate_circuit, prompt)
+def download_json():
+    st.download_button('Download circuit JSON', json.dumps(st.session_state.circuit, indent=2), 'circuit.json', 'application/json')
 
-def explain_circuit(data):
-    return _catch_errors(_explain_circuit, data)
-
-def diagnose_circuit(data):
-    return _catch_errors(_diagnose_circuit, data)
-
-def export_module(data, export_format="svg"):
-    return _catch_errors(_export_module, data, export_format=export_format)
-
-
-# ── PAGE CONFIG ────────────────────────────────────────────────────────────────
-st.set_page_config(page_title="CircuitMind", layout="wide", page_icon="⚡")
-
-st.title("⚡ CircuitMind")
-st.subheader("AI-Powered Electronics Assistant")
-
-tab1, tab2, tab3, tab4, tab5 = st.tabs([
-    "🔧 Generate",
-    "📖 Explain",
-    "🔍 Diagnose",
-    "📤 Export",
-    "💬 Chatbot",
-])
-
-# ── TAB 1: GENERATE ────────────────────────────────────────────────────────────
-with tab1:
-    st.subheader("Generate New Circuit")
-    prompt = st.text_input("Describe your circuit", "make me a LED circuit")
-
-    if st.button("Generate", type="primary"):
-        with st.spinner("Generating..."):
-            result = generate_circuit(prompt)
-
-        if not result or "error" in result:
-            st.error(result.get("error", "Generation failed"))
+if page == 'Overview':
+    st.subheader('Your electronics design workspace')
+    a,b,c = st.columns(3)
+    a.metric('Components', len(circuit['components']))
+    b.metric('Connection paths', len(circuit['connections']))
+    c.metric('Session revisions', len(st.session_state.history))
+    st.info('Generate a circuit, edit its JSON, analyze it, and export it from one shared workspace.')
+    st.subheader('Current design')
+    st.json(circuit)
+    download_json()
+    if st.session_state.history:
+        idx = st.selectbox('Restore a session revision', range(len(st.session_state.history)), format_func=lambda i: f'{i+1}. {st.session_state.history[i]["circuit_name"]}')
+        if st.button('Restore selected revision'):
+            save(st.session_state.history[idx]); st.rerun()
+elif page == 'Generate':
+    st.write('Describe a circuit in plain language or select a starter prompt.')
+    sample = st.selectbox('Starter prompt', ['LED circuit', 'Half adder', 'Full adder', 'Motor circuit', '555 timer', 'RC filter', 'XNOR gate'])
+    with st.form('generate'):
+        prompt = st.text_area('Circuit description', sample, max_chars=1000)
+        submitted = st.form_submit_button('Generate circuit', type='primary')
+    if submitted:
+        with st.spinner('Generating circuit...'):
+            result = services.generate_with_rules_ui(prompt) if offline else services.generate_circuit(prompt)
+        if result.get('error') or not result.get('components'):
+            st.error(result.get('error') or result.get('description', 'No matching circuit.'))
         else:
             st.success(f"✅ {result.get('circuit_name', 'Circuit Generated')}")
 
