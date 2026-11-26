@@ -51,7 +51,7 @@ def setup_yolo_dataset():
 # Generated dynamically by dataset_preparation.py
 
 # Cloud path contexts (Relative to Colab target workspace execution directory)
-path: ./circuit_mind_data/dataset
+path: {dataset_base.as_posix()}
 train: images/train
 val: images/val
 test: images/test
