@@ -240,7 +240,7 @@ def generate_hint(payload: dict) -> dict:
         source = "llm"
     except Exception as e:
         logger.warning(
-            f"LLM hint unavailable ({e}), falling back to rule-based hint"
+            f"LLM hint unavailable ({type(e).__name__}), falling back to rule-based hint"
         )
         hint_text = _hint_with_rules(payload)
         source = "rule-based"
