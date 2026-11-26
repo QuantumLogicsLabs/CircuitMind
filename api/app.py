@@ -77,6 +77,7 @@ allowed_origins = os.environ.get(
     "ALLOWED_ORIGINS",
     "http://localhost:8501,http://127.0.0.1:8501,http://localhost:3000,http://127.0.0.1:3000"
 ).split(",")
+allowed_origins = [origin.strip() for origin in allowed_origins if origin.strip()]
 
 app.add_middleware(
     CORSMiddleware,
