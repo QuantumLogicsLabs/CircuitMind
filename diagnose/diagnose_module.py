@@ -172,9 +172,8 @@ def check_capacitor_polarity(components: list, connections: list) -> str | None:
                 capacitor_polarity["positive"] = True
 
             if (
-                "-" in n
-                or "negative" in n
-                or "neg" in n
+                n.endswith("-")
+                or re.search(r"(?:[ _.:]|^)(?:negative|neg|cathode)$", n)
             ):
                 capacitor_polarity["negative"] = True
 
