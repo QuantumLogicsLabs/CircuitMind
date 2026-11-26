@@ -126,9 +126,8 @@ class CircuitRequest(BaseModel):
     circuit_json: dict
     _validate_circuit = field_validator("circuit_json")(validate_circuit)
 
-class ExportRequest(BaseModel):
-    circuit_json: dict
-    export_format: Optional[str] = "spice"
+class ExportRequest(CircuitRequest):
+    export_format: str = "spice"
 
     @field_validator("export_format")
     @classmethod
