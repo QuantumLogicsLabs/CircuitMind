@@ -247,6 +247,7 @@ def _classify_component(component: str, index: int, total: int) -> tuple[str, in
     if (
         comp_lower.startswith("input")
         or comp_lower.startswith("in_")
+        or comp_lower in ("cin", "bin", "sel")
         or comp_lower in ("battery", "power_supply", "solar_cell")
         or (index == 0 and total <= 3)
     ):
