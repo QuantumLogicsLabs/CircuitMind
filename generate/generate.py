@@ -196,5 +196,5 @@ def generate_circuit(user_prompt: str) -> dict:
         logger.info("Attempting LLM generation via Groq")
         return generate_with_llm(clean_prompt)
     except Exception as e:
-        logger.warning(f"LLM unavailable ({e}), falling back to rule-based generation")
+        logger.warning("LLM unavailable (%s), falling back to rule-based generation", type(e).__name__)
         return generate_with_rules(clean_prompt)
