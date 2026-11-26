@@ -254,3 +254,18 @@ def generate_and_explain(
         "explanation": explain_circuit(circuit),
         "diagnosis": diagnose_circuit(circuit),
     }
+
+
+from cv_module.cv_api import router as cv_router
+app.include_router(cv_router, dependencies=[Depends(verify_api_key)])
+
+
+@app.post("/truth-table", tags=["core"])
+@rl("10/minute")
+def simulate(request: Request, req: CircuitRequest, _: None = Depends(verify_api_key)):
+    from utils.logic_simulator import truth_table
+    try:
+        result = export_module(json.dumps(req.circuit_json), "gate_json")
+        return {"truth_table": truth_table(result["gate_json"])}
+    except (ValueError, KeyError) as exc:
+        raise HTTPException(422, detail=str(exc)) from exc
