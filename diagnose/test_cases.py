@@ -149,7 +149,7 @@ def run_tests():
 
         issues_ok = True
         for expected_type in tc["expected_issues"]:
-            if not any(expected_type in issue for issue in result["issues"]):
+            if not any(expected_type in issue for issue in result["legacy_issues"]):
                 issues_ok = False
 
         test_passed = (actual_passed == expected_passed) and issues_ok
