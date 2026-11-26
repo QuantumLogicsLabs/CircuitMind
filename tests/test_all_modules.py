@@ -214,7 +214,7 @@ class TestDiagnose:
 
         result = diagnose_circuit(circuit)
 
-        assert any("polarity" in i.lower() for i in result["issues"])
+        assert any("polarity" in i.lower() for i in result["legacy_issues"])
 
 
 # ── Export ─────────────────────────────────────────────────────────────────────
