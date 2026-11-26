@@ -6,7 +6,7 @@ services:
       context: .
       dockerfile: Dockerfile
     ports:
-      - "8000:7860" # Expose the internal 7860 uvicorn port to 8000 on the host
+      - "127.0.0.1:8000:7860" # Expose the internal 7860 uvicorn port to 8000 on the host
     env_file:
       - .env
     restart: unless-stopped
