@@ -184,4 +184,3 @@ CURRENT_LIMITERS    = {"resistor", "potentiometer", "mosfet", "transistor",
 Component names use **underscore** format: `op_amp`, `npn_transistor`, `power_supply`.
 
 ---
-
