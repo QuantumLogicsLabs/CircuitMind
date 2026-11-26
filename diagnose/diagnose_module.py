@@ -190,8 +190,8 @@ def check_capacitor_polarity(components: list, connections: list) -> str | None:
 
 
 def check_ground_present(components: list, connections: list) -> str | None:
-    all_text = " ".join(components + connections).lower()
-    has_ground = any(kw in all_text for kw in GROUND_KEYWORDS)
+    nodes = [*components, *(n for path in _parse_connections(connections) for n in path)]
+    has_ground = any(_normalize(n) in GROUND_KEYWORDS or _normalize(n).startswith(("gnd", "ground")) for n in nodes)
     has_power  = any(c in POWER_SOURCES for c in components)
     if has_power and not has_ground:
         return "Info: No ground reference found. Consider adding a ground connection for a complete circuit."
