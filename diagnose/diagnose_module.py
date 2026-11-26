@@ -168,7 +168,7 @@ def check_capacitor_polarity(components: list, connections: list) -> str | None:
             if "capacitor" not in n:
                 continue
 
-            if any(keyword in n for keyword in POSITIVE_KEYWORDS):
+            if n.endswith("+") or re.search(r"(?:[ _.:]|^)(?:pos|positive|anode|vcc|plus)$", n):
                 capacitor_polarity["positive"] = True
 
             if (
