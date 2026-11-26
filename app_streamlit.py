@@ -1,10 +1,4 @@
-"""
-CircuitMind - Streamlit Web UI
-Monolithic Architecture (Direct Python Imports)
-"""
-
-import os
-import sys
+"""CircuitMind 2.0 — modular local engineering workspace."""
 import json
 import base64
 import traceback
