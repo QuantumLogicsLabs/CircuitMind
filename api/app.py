@@ -148,6 +148,12 @@ class HintRequest(BaseModel):
     wires: list[dict] = Field(default_factory=list, max_length=500)
     last_result: Optional[dict] = None
 
+    @model_validator(mode="after")
+    def validate_graph(self):
+        from ui.services import validate_hint_ui
+        validate_hint_ui(self.model_dump())
+        return self
+
 # ── HEALTH ───────────────────────────────────────────────────────
 @app.get("/", tags=["health"])
 def root():
