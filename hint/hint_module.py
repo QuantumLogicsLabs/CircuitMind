@@ -124,7 +124,7 @@ def _identify_circuit(payload: dict) -> str:
         "comparator": "Comparator",
     }
 
-    for keyword, circuit_name in known_circuits.items():
+    for keyword, circuit_name in sorted(known_circuits.items(), key=lambda pair: -len(pair[0])):
         if keyword in text:
             return circuit_name
 
