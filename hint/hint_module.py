@@ -155,7 +155,7 @@ def _hint_with_llm(payload: dict) -> str:
 
     client = Groq(api_key=api_key, timeout=20.0, max_retries=1)
     completion = client.chat.completions.create(
-        model="llama-3.3-70b-versatile",
+        model=os.getenv("GROQ_MODEL", "llama-3.3-70b-versatile"),
         messages=[
             {"role": "system", "content": _SYSTEM_PROMPT},
             {"role": "user", "content": _build_user_prompt(payload)},
