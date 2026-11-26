@@ -144,7 +144,7 @@ Requests are rate-limited per-IP via `slowapi` (5/min on `/generate`, 10/min on 
 
 **Docker Compose** — the original deployment path. `docker-compose.yml` builds both the API and Streamlit containers from the shared `Dockerfile`/`requirements.txt`.
 
-**Vercel (API only)** — `vercel.json` and `api/requirements.txt` deploy `api/app.py` as a Python serverless function. This works because the API path has no local model weights and does no long-running or stateful work per request — it's a thin FastAPI layer around a Groq API call. Set the four environment variables above on the Vercel project, plus provision a Redis instance (e.g. Upstash via Vercel Storage) for `RATE_LIMIT_REDIS_URL`.
+**Vercel (API only)** — `vercel.json` and `requirements.txt` deploy `api/app.py` as a Python serverless function. This works because the API path has no local model weights and does no long-running or stateful work per request — it's a thin FastAPI layer around a Groq API call. Set the four environment variables above on the Vercel project, plus provision a Redis instance (e.g. Upstash via Vercel Storage) for `RATE_LIMIT_REDIS_URL`.
 
 The **Streamlit UI is not deployed on Vercel** — it needs a persistent process and WebSocket connection, which serverless functions don't support. It runs via the existing `Dockerfile` on any container host (Render, Fly.io, Railway, Hugging Face Spaces, etc.) if needed.
 
