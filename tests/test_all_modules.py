@@ -165,7 +165,7 @@ class TestDiagnose:
     def test_short_circuit_detected(self):
         result = diagnose_circuit(SHORT_CIRCUIT)
         assert result["passed"] is False
-        assert any("short circuit" in i.lower() for i in result["issues"])
+        assert any("short circuit" in i.lower() for i in result["legacy_issues"])
 
     def test_no_power_source_flagged(self):
         no_power = {"components": ["resistor", "led"], "connections": ["resistor -> led"]}
