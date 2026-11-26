@@ -24,6 +24,7 @@ from slowapi.middleware import SlowAPIMiddleware
 from slowapi.extension import _rate_limit_exceeded_handler
 
 # ── LOCAL MODULES ───────────────────────────────────────────────
+from utils.circuit_schema import validate_circuit
 from generate.generate import generate_circuit
 from explain.explain_module import explain_circuit
 from diagnose.diagnose_module import diagnose_circuit
