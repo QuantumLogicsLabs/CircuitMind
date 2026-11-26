@@ -1,5 +1,6 @@
 """Optional computer vision routes, with bounded uploads and honest status."""
 import logging
+import os
 import tempfile
 from pathlib import Path
 
