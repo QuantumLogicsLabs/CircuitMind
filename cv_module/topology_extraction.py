@@ -99,7 +99,7 @@ class CircuitTopologyExtractor:
         components:  list[Component]  = []
         connections: list[Connection] = []
 
-        if not yolo_results or not hasattr(yolo_results, "boxes") or len(yolo_results.boxes) == 0:
+        if yolo_results is None or not hasattr(yolo_results, "boxes") or len(yolo_results.boxes) == 0:
             return components, connections
 
         for i, box in enumerate(yolo_results.boxes):
