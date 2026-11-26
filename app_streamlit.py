@@ -66,83 +66,15 @@ elif page == 'Generate':
         if result.get('error') or not result.get('components'):
             st.error(result.get('error') or result.get('description', 'No matching circuit.'))
         else:
-            st.success(f"✅ {result.get('circuit_name', 'Circuit Generated')}")
-
-            col1, col2 = st.columns(2)
-            with col1:
-                st.markdown("**Components:**")
-                for c in result.get("components", []):
-                    st.markdown(f"- {c}")
-
-            with col2:
-                st.markdown("**Connections:**")
-                for c in result.get("connections", []):
-                    st.markdown(f"- {c}")
-
-            st.caption(
-                f"Source: {result.get('source', '')} | Confidence: {result.get('confidence', '')}"
-            )
-
-            # ── EXPORT SVG VIA API ──
-            svg_res = export_module(json.dumps(result), export_format="svg")
-
-            if svg_res.get("status") == "success" and "svg_markup" in svg_res:
-                st.markdown("**Schematic Diagram:**")
-
-                b64 = base64.b64encode(svg_res["svg_markup"].encode()).decode()
-                st.markdown(
-                    f'<img src="data:image/svg+xml;base64,{b64}" '
-                    f'style="max-width:400px;width:100%;background:white;padding:16px;border-radius:8px;">',
-                    unsafe_allow_html=True,
-                )
-
-            st.markdown("**Circuit JSON:**")
-            st.code(json.dumps(result, indent=2), language="json")
-
-
-# ── TAB 2: EXPLAIN ─────────────────────────────────────────────────────────────
-with tab2:
-    st.subheader("Explain Circuit")
-    json_input = st.text_area("Paste circuit JSON", height=250, key="explain")
-
-    if st.button("Explain", type="primary"):
-        try:
-            data = json.loads(json_input)
-
-            if isinstance(data, dict) and "circuit_json" in data:
-                data = data["circuit_json"]
-
-            result = explain_circuit(data)
-
-            if not result or "error" in result:
-                st.error(result.get("error", "Explain failed"))
-            else:
-                st.success("**Explanation:**")
-                st.write(result.get("explanation", "No explanation"))
-
-                if result.get("flow_description"):
-                    st.markdown(f"**Flow:** {result['flow_description']}")
-
-                if result.get("component_details"):
-                    st.markdown("**Components:**")
-                    for comp in result["component_details"]:
-                        st.markdown(
-                            f"- **{comp['name']}** — {comp['role']}: {comp['description']}"
-                        )
-
-                for w in result.get("warnings", []):
-                    st.warning(w)
-
-        except json.JSONDecodeError as e:
-            st.error(f"Invalid JSON: {e}")
-
-
-# ── TAB 3: DIAGNOSE ────────────────────────────────────────────────────────────
-with tab3:
-    st.subheader("Diagnose Circuit")
-    json_input2 = st.text_area("Paste circuit JSON", height=200, key="diag")
-
-    if st.button("Diagnose", type="primary"):
+            try:
+                save(result); st.success('Circuit generated and saved to workspace.')
+            except ValueError as exc:
+                st.error(str(exc))
+    st.json(st.session_state.circuit)
+    download_json()
+elif page == 'Circuit editor':
+    uploaded = st.file_uploader('Import circuit JSON', type=['json'])
+    if uploaded is not None and st.button('Load uploaded circuit'):
         try:
             data = json.loads(json_input2)
 
