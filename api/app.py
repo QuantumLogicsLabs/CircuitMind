@@ -243,7 +243,7 @@ def generate_and_explain(
     req: GenerateRequest,
     _: None = Depends(verify_api_key),
 ):
-    logger.info(f"Generate-and-explain request: '{req.prompt[:60]}'")
+    logger.info("Generate-and-explain request received")
 
     circuit = generate_circuit(req.prompt)
     if "error" in circuit:
