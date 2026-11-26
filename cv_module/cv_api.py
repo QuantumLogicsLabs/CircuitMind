@@ -76,24 +76,5 @@ async def batch_process(images: list[UploadFile] = File(...)):
     count = sum(r['success'] for r in results)
     return {'total': len(results), 'successful': count, 'failed': len(results)-count, 'results': results}
 
-            circuit_json = image_to_circuit_json(tmp_path, ACTIVE_MODEL)
-            results.append({"filename": image.filename, "success": True, "circuit_data": circuit_json})
-
-        except Exception as e:
-            results.append({"filename": image.filename, "success": False, "error": str(e)})
-
-        finally:
-            if tmp_path and os.path.exists(tmp_path):
-                os.unlink(tmp_path)
-
-    return {
-        "total":      len(results),
-        "successful": sum(1 for r in results if r["success"]),
-        "failed":     sum(1 for r in results if not r["success"]),
-        "results":    results,
-    }
-
-
-# ── Standalone app (for isolated testing) ─────────────────────────────────────
-app = FastAPI(title="CircuitMind CV Module", version="1.0.0")
+app = FastAPI(title='CircuitMind CV Module', version='2.0.0')
 app.include_router(router)
