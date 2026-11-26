@@ -173,6 +173,8 @@ _ALIASES = {
 
 def _fuzzy_match(name: str) -> str:
     """Resolve a component name to its canonical COMPONENT_DB key."""
+    import re
+    name = re.sub(r"_\d+$", "", name)
     if name in COMPONENT_DB:
         return name
     if name in _ALIASES:
