@@ -1,0 +1,9 @@
+.git
+.env
+.venv
+__pycache__
+**/__pycache__
+.pytest_cache
+cv_module/dataset
+cv_module/training
+*.zip
