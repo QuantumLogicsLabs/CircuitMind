@@ -12,6 +12,7 @@ import json
 import logging
 from collections import defaultdict, deque
 from datetime import datetime, timezone
+from utils.component_resolver import _normalize, _fuzzy_match
 
 logger = logging.getLogger(__name__)
 
