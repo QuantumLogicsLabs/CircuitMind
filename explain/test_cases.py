@@ -3,7 +3,7 @@ import sys
 import os
 
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
-from explain_module import explain_circuit
+from explain.explain_module import explain_circuit
 
 TEST_CASES = [
     {
