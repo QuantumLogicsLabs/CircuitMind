@@ -17,11 +17,32 @@ def cv_status():
     ready = Path(MODEL_PATH).is_file()
     return {'module': 'Computer Vision', 'status': 'weights_present' if ready else 'missing_weights', 'model_exists': ready, 'supported_formats': ['PNG', 'JPG', 'JPEG'], 'connection_method': 'proximity heuristic, not verified wire tracing'}
 
+async def process_image(image):
     tmp_path = None
     try:
-        suffix = Path(image.filename or "upload").suffix or ".png"
-        with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as tmp:
-            tmp.write(await image.read())
+        if image.content_type not in {'image/png', 'image/jpeg'}:
+            raise HTTPException(415, 'Only PNG and JPEG images are supported.')
+        data = await image.read(MAX_IMAGE_BYTES + 1)
+        if len(data) > MAX_IMAGE_BYTES:
+            raise HTTPException(413, 'Image exceeds 10 MB.')
+        png = data.startswith(b'\x89PNG\r\n\x1a\n')
+        jpeg = data.startswith(b'\xff\xd8\xff')
+        if not (png or jpeg):
+            raise HTTPException(422, 'Invalid image signature.')
+        if not Path(MODEL_PATH).is_file():
+            raise HTTPException(503, 'Custom circuit model weights are missing.')
+        try:
+            from PIL import Image
+            from io import BytesIO
+            with Image.open(BytesIO(data)) as img:
+                if img.width * img.height > 20_000_000:
+                    raise ValueError('Image exceeds 20 megapixels.')
+                img.verify()
+        except ImportError:
+            raise HTTPException(503, 'Install optional computer vision dependencies.')
+        except Exception:
+            raise HTTPException(422, 'Invalid or oversized image.')
+        with tempfile.NamedTemporaryFile(delete=False, suffix='.png' if png else '.jpg') as tmp:
             tmp_path = tmp.name
 
         circuit_json = image_to_circuit_json(
