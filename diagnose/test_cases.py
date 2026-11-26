@@ -105,8 +105,8 @@ test_cases = [
             "components": ["battery", "resistor", "capacitor"],
             "connections": ["battery -> resistor -> capacitor"]
         },
-        "expected_passed": False,
-        "expected_issues": ["Info"]
+        "expected_passed": True,
+        "expected_issues": ["Warning", "Info"]
     },
     {
         "test_id": "TC10",
