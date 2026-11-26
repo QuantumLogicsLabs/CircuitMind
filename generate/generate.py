@@ -29,7 +29,7 @@ except ImportError:
 # ── Input Validation ───────────────────────────────────────────────────────────
 
 def validate_input(prompt: str) -> str:
-    if not prompt or len(prompt.strip()) == 0:
+    if not isinstance(prompt, str) or not prompt.strip():
         raise ValueError("Input cannot be empty. Try: 'make me a LED circuit'")
     if len(prompt.strip()) < 3:
         raise ValueError("Input too short. Try: 'make me a LED circuit'")
