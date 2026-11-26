@@ -76,41 +76,13 @@ elif page == 'Circuit editor':
     uploaded = st.file_uploader('Import circuit JSON', type=['json'])
     if uploaded is not None and st.button('Load uploaded circuit'):
         try:
-            data = json.loads(json_input2)
-
-            if isinstance(data, dict) and "circuit_json" in data:
-                data = data["circuit_json"]
-
-            result = diagnose_circuit(data)
-
-            if not result:
-                st.error("Diagnosis failed")
-            elif result.get("error"):
-                st.error(result["error"])
-            elif result.get("passed"):
-                st.success("✅ No issues found. Circuit looks valid.")
-            else:
-                st.error(f"❌ {len(result.get('issues', []))} issue(s) found:")
-                for issue in result.get("issues", []):
-                    if issue.startswith("Error"):
-                        st.error(issue)
-                    elif issue.startswith("Warning"):
-                        st.warning(issue)
-                    else:
-                        st.info(issue)
-
-        except json.JSONDecodeError as e:
-            st.error(f"Invalid JSON: {e}")
-
-
-# ── TAB 4: EXPORT ──────────────────────────────────────────────────────────────
-with tab4:
-    st.subheader("Export Circuit")
-    json_input3 = st.text_area("Paste circuit JSON", height=200, key="export_area")
-
-    fmt = st.radio("Export Format", ["spice", "svg", "gate_json"], horizontal=True)
-
-    if st.button("Export", type="primary"):
+            save(parse_circuit(uploaded.getvalue().decode('utf-8'))); st.rerun()
+        except (ValueError, UnicodeError) as exc:
+            st.error(str(exc))
+    with st.form('editor'):
+        raw = st.text_area('Edit circuit JSON', json.dumps(circuit, indent=2), height=380)
+        submitted = st.form_submit_button('Validate and save', type='primary')
+    if submitted:
         try:
             data = json.loads(json_input3)
 
