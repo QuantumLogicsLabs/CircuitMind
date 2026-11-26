@@ -176,7 +176,7 @@ def generate(
     req: GenerateRequest,
     _: None = Depends(verify_api_key),
 ):
-    logger.info(f"Generate request: '{req.prompt[:60]}'")
+    logger.info("Generate request received")
 
     result = generate_circuit(req.prompt)
     if "error" in result:
