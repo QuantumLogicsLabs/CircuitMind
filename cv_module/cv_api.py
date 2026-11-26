@@ -12,45 +12,10 @@ MODEL_PATH = os.getenv('CIRCUITMIND_MODEL_PATH', str(Path(__file__).parent / 'mo
 MAX_IMAGE_BYTES = 10 * 1024 * 1024
 router = APIRouter(prefix='/cv', tags=['computer-vision'])
 
-# ── Model path resolution ──────────────────────────────────────────────────────
-_MODEL_DIR   = Path(__file__).parent / "models"
-MODEL_PATH   = str(_MODEL_DIR / "best.pt")
-ACTIVE_MODEL = MODEL_PATH if os.path.exists(MODEL_PATH) else "yolov8n.pt"
-
-# ── Router (attach to main app) ────────────────────────────────────────────────
-router = APIRouter(prefix="/cv", tags=["computer-vision"])
-
-
-@router.get("/status")
-async def cv_status():
-    """Health check for the CV module."""
-    model_ready = os.path.exists(MODEL_PATH)
-    return {
-        "module":           "Computer Vision",
-        "status":           "ready" if model_ready else "running_on_fallback_weights",
-        "model_path":       MODEL_PATH,
-        "model_exists":     model_ready,
-        "active_weights":   ACTIVE_MODEL,
-        "supported_formats": ["PNG", "JPG", "JPEG"],
-        "capabilities": [
-            "Component detection (YOLOv8)",
-            "Topology extraction",
-            "Connection inference via wire tracing",
-            "Circuit JSON generation",
-        ],
-    }
-
-
-@router.post("/image-to-circuit")
-async def image_to_circuit(
-    image: UploadFile = File(..., description="Circuit schematic image (PNG/JPG)")
-):
-    """
-    Upload a circuit image and receive structured circuit JSON.
-    Uses YOLOv8 for component detection + OpenCV for wire tracing.
-    """
-    if not image.content_type or not image.content_type.startswith("image/"):
-        raise HTTPException(status_code=400, detail="File must be an image (PNG/JPG/JPEG).")
+@router.get('/status')
+def cv_status():
+    ready = Path(MODEL_PATH).is_file()
+    return {'module': 'Computer Vision', 'status': 'weights_present' if ready else 'missing_weights', 'model_exists': ready, 'supported_formats': ['PNG', 'JPG', 'JPEG'], 'connection_method': 'proximity heuristic, not verified wire tracing'}
 
     tmp_path = None
     try:
