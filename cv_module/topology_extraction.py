@@ -125,9 +125,9 @@ def image_to_circuit_json(image_path: str, model_path: str = "./cv_module/models
     """
     from ultralytics import YOLO
 
-    active_model = model_path if os.path.exists(model_path) else "yolov8n.pt"
-    if active_model != model_path:
-        logger.warning("Custom model not found; using YOLOv8n baseline weights.")
+    if not os.path.isfile(model_path):
+        raise FileNotFoundError(f"Circuit model weights not found: {model_path}")
+    active_model = model_path
 
     model   = YOLO(active_model)
     results = model(image_path)[0]
