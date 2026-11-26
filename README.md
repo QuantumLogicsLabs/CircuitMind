@@ -1,3 +1,7 @@
+# CircuitMind 2.0 — upgraded local workspace
+
+See [UPGRADE.md](UPGRADE.md) for the current Fedora instructions, new features, tests and limitations. The historical project documentation follows.
+
 # CircuitMind
 
 > **An AI-powered electronics assistant that generates, explains, diagnoses, and exports simple circuits from a natural-language prompt.**
