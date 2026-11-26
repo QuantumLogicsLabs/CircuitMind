@@ -99,8 +99,8 @@ def generate_with_rules(prompt: str) -> dict:
         if pattern.search(p):
             return {
                 "circuit_name": name,
-                "components":   components,
-                "connections":  connections,
+                "components":   list(components),
+                "connections":  list(connections),
                 "confidence":   "high",
                 "description":  description,
                 "source":       "rule-based",
