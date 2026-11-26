@@ -8,6 +8,20 @@ from ui import services
 from ui.workspace import EXAMPLE, parse_circuit
 
 load_dotenv()
+st.set_page_config(page_title='CircuitMind | Engineering Studio', page_icon='⚡', layout='wide')
+st.markdown('''<style>
+.block-container{max-width:1200px;padding-top:2.5rem} [data-testid="stMetric"]{background:#152238;border:1px solid #263750;padding:16px;border-radius:12px} 
+[data-testid="stSidebar"]{border-right:1px solid #263750} div.stButton>button{border-radius:8px} 
+</style>''', unsafe_allow_html=True)
+if 'circuit' not in st.session_state:
+    st.session_state.circuit = parse_circuit(json.dumps(EXAMPLE))
+    st.session_state.history = [st.session_state.circuit]
+
+def save(circuit):
+    st.session_state.circuit = parse_circuit(json.dumps(circuit))
+    st.session_state.history = [st.session_state.circuit] + st.session_state.history[:19]
+    st.session_state.pop('analysis_result', None)
+    st.session_state.pop('export_result', None)
 
 # ── API WRAPPER FUNCTIONS (Local) ─────────────────────────────────────────────
 
