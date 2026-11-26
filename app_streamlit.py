@@ -4,14 +4,8 @@ import os
 import base64
 from dotenv import load_dotenv
 import streamlit as st
-
-# Ensure root path is in sys.path
-sys.path.append(os.path.dirname(os.path.abspath(__file__)))
-
-from generate.generate import generate_circuit as _generate_circuit
-from explain.explain_module import explain_circuit as _explain_circuit
-from diagnose.diagnose_module import diagnose_circuit as _diagnose_circuit
-from export.export_module import export_module as _export_module
+from ui import services
+from ui.workspace import EXAMPLE, parse_circuit
 
 load_dotenv()
 
