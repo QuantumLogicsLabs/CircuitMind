@@ -160,7 +160,7 @@ class TestDiagnose:
     def test_missing_resistor_flagged(self):
         result = diagnose_circuit(BAD_CIRCUIT)
         assert result["passed"] is False
-        assert any("current-limiting" in i for i in result["issues"])
+        assert any("current-limiting" in i for i in result["legacy_issues"])
 
     def test_short_circuit_detected(self):
         result = diagnose_circuit(SHORT_CIRCUIT)
