@@ -141,11 +141,11 @@ class HintRequest(BaseModel):
     request_type: str = "hint"
     problem_title: str = ""
     problem_description: Optional[str] = ""
-    inputs: list[str] = []
-    outputs: list[str] = []
-    truth_table: list[dict] = []
-    gates: list[dict] = []
-    wires: list[dict] = []
+    inputs: list[str] = Field(default_factory=list, max_length=64)
+    outputs: list[str] = Field(default_factory=list, max_length=64)
+    truth_table: list[dict] = Field(default_factory=list, max_length=500)
+    gates: list[dict] = Field(default_factory=list, max_length=500)
+    wires: list[dict] = Field(default_factory=list, max_length=500)
     last_result: Optional[dict] = None
 
 # ── HEALTH ───────────────────────────────────────────────────────
