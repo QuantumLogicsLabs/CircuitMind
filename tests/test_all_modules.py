@@ -186,7 +186,7 @@ class TestDiagnose:
 
         result = diagnose_circuit(circuit)
 
-        assert any("short circuit" in i.lower() for i in result["issues"])
+        assert any("short circuit" in i.lower() for i in result["legacy_issues"])
 
     def test_capacitor_without_polarity_warning(self):
         circuit = {
