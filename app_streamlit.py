@@ -122,70 +122,36 @@ elif page == 'Export':
         elif actual == 'spice':
             data = result['spice_netlist']; st.code(data); st.download_button('Download SPICE', data, 'circuit.sp', 'text/plain')
         else:
-            st.json(result)
-
-            if fmt_used == "spice" and "spice_netlist" in result:
-                st.download_button(
-                    label="⬇️ Download SPICE File",
-                    data=result["spice_netlist"],
-                    file_name="circuit.sp",
-                    mime="text/plain",
-                )
-
-            elif fmt_used == "svg" and "svg_markup" in result:
-                b64 = base64.b64encode(result["svg_markup"].encode()).decode()
-                st.markdown(
-                    f'<img src="data:image/svg+xml;base64,{b64}" '
-                    f'style="max-width:400px;width:100%;background:white;padding:16px;border-radius:8px;">',
-                    unsafe_allow_html=True,
-                )
-
-                st.download_button(
-                    label="⬇️ Download SVG File",
-                    data=result["svg_markup"],
-                    file_name=f"{result.get('circuit_name', 'circuit').replace(' ', '_')}.svg",
-                    mime="image/svg+xml",
-                )
-
-
-# ── TAB 5: CHATBOT ─────────────────────────────────────────────────────────────
-with tab5:
-    st.subheader("💬 CircuitMind Assistant")
-    st.write("Ask me anything about circuits or electronics!")
-
-    if "messages" not in st.session_state:
-        st.session_state.messages = [
-            {
-                "role": "assistant",
-                "content": "Hello! I'm CircuitMind Assistant. Ask me anything about circuits or electronics! 😊",
-            }
-        ]
-
-    if st.button("🗑️ Clear Chat"):
-        st.session_state.messages = [
-            {
-                "role": "assistant",
-                "content": "Hello! I'm CircuitMind Assistant. Ask me anything about circuits or electronics! 😊",
-            }
-        ]
-        st.rerun()
-
-    chat_container = st.container(height=450)
-
-    with chat_container:
-        for message in st.session_state.messages:
-            with st.chat_message(message["role"]):
-                st.write(message["content"])
-
-    user_input = st.chat_input("Ask about any circuit or electronics topic...")
-
-    if user_input:
-        st.session_state.messages.append({"role": "user", "content": user_input})
-
-        api_key = os.environ.get("GROQ_API_KEY")
-
-        if not api_key:
-            response = "⚠️ GROQ_API_KEY not set. Please add it to your .env file."
+            data = json.dumps(result['gate_json'], indent=2); st.code(data, language='json'); st.download_button('Download gate JSON', data, 'gates.json', 'application/json')
+elif page == 'Logic tutor':
+    st.write('Get a non-spoiler hint using a logic problem and your current gates.')
+    title = st.text_input('Problem title', 'Half Adder')
+    raw = st.text_area('Problem and gate graph JSON', json.dumps({'inputs':['A','B'],'outputs':['S','C'],'gates':[],'wires':[]}, indent=2), height=260)
+    if st.button('Get hint', type='primary'):
+        try:
+            payload = services.validate_hint_ui(json.loads(raw)); payload['problem_title'] = title
+            result = services.offline_hint(payload) if offline else services.generate_hint(payload)
+            st.info(result['hint']); st.caption(result['source'])
+        except (ValueError, TypeError) as exc: st.error(str(exc))
+elif page == 'Truth table':
+    st.write('Evaluate the active digital circuit as a combinational Boolean graph (up to eight inputs).')
+    if st.button('Calculate truth table', type='primary'):
+        try:
+            from utils.logic_simulator import truth_table
+            result = services.export(circuit, 'gate_json')
+            rows = truth_table(result['gate_json'])
+            st.dataframe(rows, use_container_width=True, hide_index=True)
+            st.download_button('Download truth table', json.dumps(rows, indent=2), 'truth_table.json', 'application/json')
+        except (ValueError, KeyError) as exc: st.error(str(exc))
+elif page == 'AI assistant':
+    st.caption('Ask an electronics question. Requires a configured Groq key and online mode.')
+    messages = st.session_state.setdefault('messages', [])
+    if st.button('Clear conversation'): messages.clear()
+    for message in messages:
+        with st.chat_message(message['role']): st.write(message['content'])
+    question = st.chat_input('Ask a question', max_chars=2000)
+    if question:
+        if offline or not os.getenv('GROQ_API_KEY'): st.warning('Enable online mode and configure GROQ_API_KEY.')
         else:
             try:
                 from groq import Groq
