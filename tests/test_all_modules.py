@@ -170,7 +170,7 @@ class TestDiagnose:
     def test_no_power_source_flagged(self):
         no_power = {"components": ["resistor", "led"], "connections": ["resistor -> led"]}
         result = diagnose_circuit(no_power)
-        assert any("power source" in i.lower() for i in result["issues"])
+        assert any("power source" in i.lower() for i in result["legacy_issues"])
 
     def test_result_always_has_passed_and_issues(self):
         result = diagnose_circuit(LED_CIRCUIT)
