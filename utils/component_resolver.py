@@ -117,6 +117,8 @@ def _normalize(name: str) -> str:
 _ALIASES = {
     # Power
     "solar_panel": "solar_cell",
+    "power_source": "power_supply",
+    "ic_chip": "ic",
     "9v_battery": "battery",
     "cell": "battery",
     "voltage_source": "power_supply",
