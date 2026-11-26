@@ -156,42 +156,26 @@ elif page == 'AI assistant':
             messages.append({'role':'user','content':question})
             try:
                 from groq import Groq
-
-                client = Groq(api_key=api_key)
-
-                system_msg = {
-                    "role": "system",
-                    "content": (
-                        "You are CircuitMind Assistant — an expert AI for electronics and circuits. "
-                        "Help users understand components, design circuits, explain how circuits work, "
-                        "and diagnose problems. Keep answers clear, helpful, and concise."
-                    ),
-                }
-
-                history = [
-                    {"role": m["role"], "content": m["content"]}
-                    for m in st.session_state.messages[-6:]
-                ]
-
-                completion = client.chat.completions.create(
-                    model="llama-3.3-70b-versatile",
-                    messages=[system_msg] + history,
-                    max_tokens=500,
-                )
-
-                response = completion.choices[0].message.content
-
-            except Exception as e:
-                response = f"Sorry, I couldn't connect right now. Error: {e}"
-
-        st.session_state.messages.append({"role": "assistant", "content": response})
-        st.rerun()
-
-
-# ── SIDEBAR ────────────────────────────────────────────────────────────────────
-with st.sidebar:
-    st.markdown("## ⚡ CircuitMind")
-    st.markdown("AI-powered electronics assistant")
-    st.caption("Built by Team Delta")
-
-st.caption("CircuitMind Project")
+                response = Groq(api_key=os.environ['GROQ_API_KEY'], timeout=20, max_retries=1).chat.completions.create(model=os.getenv('GROQ_MODEL','llama-3.3-70b-versatile'), messages=[{'role':'system','content':'Explain electronics for education. Do not certify electrical safety.'}]+messages[-8:], max_tokens=600)
+                messages.append({'role':'assistant','content':response.choices[0].message.content or 'No response.'})
+            except Exception: messages.append({'role':'assistant','content':'AI service unavailable. Check your configuration.'})
+            del messages[:-40]; st.rerun()
+else:
+    st.write('Detect components from a schematic using the optional trained model.')
+    st.warning('Connections are inferred by proximity; review them manually.')
+    image = st.file_uploader('Schematic image', type=['png','jpg','jpeg'])
+    if image:
+        st.image(image)
+        if st.button('Detect components', type='primary'):
+            try:
+                import tempfile
+                from pathlib import Path
+                from cv_module.topology_extraction import image_to_circuit_json
+                model = os.getenv('CIRCUITMIND_MODEL_PATH', 'cv_module/models/best.pt')
+                if not Path(model).is_file(): raise ValueError('Custom model weights are missing.')
+                with tempfile.TemporaryDirectory() as folder:
+                    path = Path(folder) / ('image.png' if image.type == 'image/png' else 'image.jpg')
+                    path.write_bytes(image.getvalue()); result = image_to_circuit_json(str(path), model)
+                if not result['components']: st.warning('No components detected; existing workspace unchanged.')
+                else: save(result); st.success('Detected circuit saved. Review all connections.')
+            except Exception: st.error('Detection unavailable. Check model weights, image and CV dependencies.')
