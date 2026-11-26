@@ -257,7 +257,7 @@ def adapt_netlist_to_schema(raw_netlist: dict) -> dict:
 
     return {
         "circuit_name": "Detected_Circuit",
-        "components":   [c["type"] for c in components] or ["battery", "resistor", "led"],
-        "connections":  simple_connections or ["battery -> resistor", "resistor -> led"],
+        "components":   [c["id"] for c in components],
+        "connections":  simple_connections,
         "netlist_detail": raw_netlist,  # full pin-level data preserved for advanced use
     }
