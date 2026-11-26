@@ -61,11 +61,12 @@ async def process_image(image):
 async def image_to_circuit(image: UploadFile = File(...)):
     return {'success': True, 'model_used': 'custom', 'data': await process_image(image)}
 
-@router.post("/batch-process")
-async def batch_process(
-    images: list[UploadFile] = File(..., description="Multiple circuit images")
-):
-    """Process multiple circuit images and return results for each."""
+@router.post('/batch-process')
+async def batch_process(images: list[UploadFile] = File(...)):
+    if len(images) > 10:
+        for image in images:
+            await image.close()
+        raise HTTPException(413, 'Maximum 10 images per batch.')
     results = []
     for image in images:
         tmp_path = None
