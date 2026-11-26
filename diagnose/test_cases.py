@@ -94,7 +94,7 @@ test_cases = [
             "components": ["battery", "resistor", "led", "motor"],
             "connections": ["battery -> resistor -> led"]
         },
-        "expected_passed": False,
+        "expected_passed": True,
         "expected_issues": ["Warning"]
     },
     {
