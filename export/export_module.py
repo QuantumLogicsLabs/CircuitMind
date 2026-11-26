@@ -256,6 +256,7 @@ def _classify_component(component: str, index: int, total: int) -> tuple[str, in
         comp_lower.startswith("output")
         or comp_lower.endswith("_output")
         or comp_lower.endswith("_out")
+        or comp_lower in ("y0", "y1", "y2", "y3")
         or comp_lower in ("cout", "sum", "carry", "led", "lamp", "buzzer")
         or (index == total - 1 and total <= 3)
     ):
