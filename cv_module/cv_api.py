@@ -8,6 +8,9 @@ from starlette.concurrency import run_in_threadpool
 from cv_module.topology_extraction import image_to_circuit_json
 
 logger = logging.getLogger(__name__)
+MODEL_PATH = os.getenv('CIRCUITMIND_MODEL_PATH', str(Path(__file__).parent / 'models' / 'best.pt'))
+MAX_IMAGE_BYTES = 10 * 1024 * 1024
+router = APIRouter(prefix='/cv', tags=['computer-vision'])
 
 # ── Model path resolution ──────────────────────────────────────────────────────
 _MODEL_DIR   = Path(__file__).parent / "models"
