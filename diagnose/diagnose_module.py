@@ -6,6 +6,7 @@ Takes a circuit JSON as input, checks for common electrical issues,
 and returns a structured result with warnings and errors.
 """
 
+import re
 from typing import Any
 
 from utils.component_resolver import (
