@@ -69,7 +69,6 @@ async def batch_process(images: list[UploadFile] = File(...)):
         raise HTTPException(413, 'Maximum 10 images per batch.')
     results = []
     for image in images:
-        tmp_path = None
         try:
             suffix = Path(image.filename or "upload").suffix or ".png"
             with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as tmp:
