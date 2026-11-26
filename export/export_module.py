@@ -412,7 +412,7 @@ def export_module(json_input: str, export_format: str = "spice") -> dict:
     except json.JSONDecodeError as e:
         return {"status": "error", "message": f"Invalid JSON: {e}"}
 
-    if "components" not in data or "connections" not in data:
+    if not isinstance(data, dict) or "components" not in data or "connections" not in data:
         return {"status": "error", "message": "Missing required fields: 'components' and 'connections'."}
 
     name        = data.get("circuit_name", "CircuitMind_Generated_Circuit")
