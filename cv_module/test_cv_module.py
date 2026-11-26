@@ -247,7 +247,7 @@ def generate_test_report():
     
     if results["Dependencies"] is False:
         print("1. Resolve core package installations instantly via terminal:")
-        print("   pip install -r cv_module/requirements_cv.txt")
+        print("   pip install -r cv_requirements.txt")
     
     if results["Dataset Structure"] is False or results["YAML Config"] is False:
         print("2. Setup data parsing structure manually or execute preparation routine:")
