@@ -4,8 +4,7 @@ import os
 import tempfile
 from pathlib import Path
 from fastapi import FastAPI, APIRouter, UploadFile, File, HTTPException
-from fastapi.responses import JSONResponse
-
+from starlette.concurrency import run_in_threadpool
 from cv_module.topology_extraction import image_to_circuit_json
 
 logger = logging.getLogger(__name__)
