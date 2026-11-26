@@ -153,6 +153,7 @@ elif page == 'AI assistant':
     if question:
         if offline or not os.getenv('GROQ_API_KEY'): st.warning('Enable online mode and configure GROQ_API_KEY.')
         else:
+            messages.append({'role':'user','content':question})
             try:
                 from groq import Groq
 
