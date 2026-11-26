@@ -44,25 +44,14 @@ async def process_image(image):
             raise HTTPException(422, 'Invalid or oversized image.')
         with tempfile.NamedTemporaryFile(delete=False, suffix='.png' if png else '.jpg') as tmp:
             tmp_path = tmp.name
-
-        circuit_json = image_to_circuit_json(
-            image_path=tmp_path,
-            model_path=ACTIVE_MODEL,
-        )
-
-        return JSONResponse(
-            status_code=200,
-            content={
-                "success": True,
-                "model_used": "custom" if ACTIVE_MODEL == MODEL_PATH else "fallback_baseline",
-                "data": circuit_json,
-            },
-        )
-
-    except Exception as e:
-        logger.error(f"CV processing failed: {e}", exc_info=True)
-        raise HTTPException(status_code=500, detail=f"Error processing image: {e}")
-
+            tmp.write(data)
+        try:
+            return await run_in_threadpool(image_to_circuit_json, tmp_path, MODEL_PATH)
+        except ImportError:
+            raise HTTPException(503, 'Install optional computer vision dependencies.')
+        except Exception:
+            logger.exception('CV inference failed')
+            raise HTTPException(500, 'Image inference failed.')
     finally:
         if tmp_path and os.path.exists(tmp_path):
             os.unlink(tmp_path)
