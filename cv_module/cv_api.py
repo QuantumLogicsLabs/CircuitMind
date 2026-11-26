@@ -70,10 +70,11 @@ async def batch_process(images: list[UploadFile] = File(...)):
     results = []
     for image in images:
         try:
-            suffix = Path(image.filename or "upload").suffix or ".png"
-            with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as tmp:
-                tmp.write(await image.read())
-                tmp_path = tmp.name
+            results.append({'filename': image.filename, 'success': True, 'circuit_data': await process_image(image)})
+        except HTTPException as exc:
+            results.append({'filename': image.filename, 'success': False, 'error': exc.detail})
+    count = sum(r['success'] for r in results)
+    return {'total': len(results), 'successful': count, 'failed': len(results)-count, 'results': results}
 
             circuit_json = image_to_circuit_json(tmp_path, ACTIVE_MODEL)
             results.append({"filename": image.filename, "success": True, "circuit_data": circuit_json})
