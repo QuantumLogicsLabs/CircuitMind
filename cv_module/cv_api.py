@@ -1,13 +1,4 @@
-"""
-CircuitMind - Computer Vision Module API
-cv_module/cv_api.py
-
-Exposes the YOLO-based CV pipeline via FastAPI routes.
-Mount this router into the main api/app.py for a unified service,
-or run standalone for testing.
-"""
-
-import os
+"""Optional computer vision routes, with bounded uploads and honest status."""
 import logging
 import tempfile
 from pathlib import Path
