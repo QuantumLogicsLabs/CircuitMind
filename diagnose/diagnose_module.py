@@ -82,7 +82,7 @@ def check_short_circuit(connections: list) -> list:
 
     def _is_load(node: str) -> bool:
         """Return True only for components that act as electrical loads."""
-        return _normalize(node) in LOAD_COMPONENTS
+        return _fuzzy_match(_normalize(node)) in LOAD_COMPONENTS
 
     graph: dict = {}
     for path in _parse_connections(connections):
