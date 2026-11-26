@@ -208,7 +208,7 @@ def diagnose_circuit(circuit: dict) -> dict:
     issues = []
 
     # 1. Check for Power Source
-    normalized_comps = [_normalize(c) for c in components]
+    normalized_comps = [_fuzzy_match(_normalize(c)) for c in components]
     has_power = any(c in POWER_SOURCES for c in normalized_comps)
     if not has_power:
         issues.append({
