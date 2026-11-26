@@ -169,6 +169,10 @@ def generate_with_llm(prompt: str) -> dict:
         raw = parts[1].lstrip("json").strip() if len(parts) > 1 else raw
 
     result = json.loads(raw)   # raises JSONDecodeError if invalid
+    if not isinstance(result, dict) or not all(isinstance(result.get(k), list) and all(isinstance(x, str) and x.strip() for x in result[k]) for k in ("components", "connections")) or not isinstance(result.get("circuit_name"), str):
+        raise ValueError("Invalid LLM circuit schema")
+    from utils.circuit_schema import validate_circuit
+    result = validate_circuit(result)
     result["source"] = "llm"
     return result
 
