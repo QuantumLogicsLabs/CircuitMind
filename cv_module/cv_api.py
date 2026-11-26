@@ -53,8 +53,9 @@ async def process_image(image):
             logger.exception('CV inference failed')
             raise HTTPException(500, 'Image inference failed.')
     finally:
-        if tmp_path and os.path.exists(tmp_path):
-            os.unlink(tmp_path)
+        await image.close()
+        if tmp_path:
+            Path(tmp_path).unlink(missing_ok=True)
 
 
 @router.post("/batch-process")
