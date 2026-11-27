@@ -1,6 +1,6 @@
 # CircuitMind 7.0 — Nonlinear Engineering Studio
 
-See [V4.md](V4.md) for current setup and AC analysis; [V3.md](V3.md) and [UPGRADE.md](UPGRADE.md) record earlier releases. Historical documentation follows.
+See [V7.md](V7.md) for current setup, direct browser simulation, model limitations and tests. Earlier documentation follows.
 
 # CircuitMind
 
