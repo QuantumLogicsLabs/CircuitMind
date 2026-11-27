@@ -279,3 +279,37 @@ def simulate_dc(request: Request, netlist: dict, _: None = Depends(verify_api_ke
         return solve_dc(netlist)
     except (ValueError, OverflowError) as exc:
         raise HTTPException(422, detail=str(exc)) from exc
+
+
+class ACRequest(BaseModel):
+    netlist: dict
+    frequency_hz: float = Field(ge=0.001, le=1e9)
+
+
+class SweepRequest(BaseModel):
+    netlist: dict
+    start_hz: float = Field(ge=0.001, le=1e9)
+    stop_hz: float = Field(ge=0.001, le=1e9)
+    points: int = Field(default=40, ge=2, le=100)
+    node: str = Field(default='out', max_length=80)
+    reference: str = Field(default='in', max_length=80)
+
+
+@app.post('/simulate/ac', tags=['simulation'])
+@rl('10/minute')
+def simulate_ac(request: Request, req: ACRequest, _: None = Depends(verify_api_key)):
+    from utils.ac_analysis import solve_ac
+    try:
+        return solve_ac(req.netlist, req.frequency_hz)
+    except (ValueError, OverflowError) as exc:
+        raise HTTPException(422, detail=str(exc)) from exc
+
+
+@app.post('/simulate/sweep', tags=['simulation'])
+@rl('5/minute')
+def simulate_sweep(request: Request, req: SweepRequest, _: None = Depends(verify_api_key)):
+    from utils.ac_analysis import frequency_sweep
+    try:
+        return {'rows': frequency_sweep(**req.model_dump())}
+    except (ValueError, OverflowError) as exc:
+        raise HTTPException(422, detail=str(exc)) from exc
