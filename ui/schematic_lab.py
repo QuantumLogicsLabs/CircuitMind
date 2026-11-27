@@ -5,6 +5,7 @@ from utils.schematic import compile_schematic, DIVIDER
 from utils.analog import solve_dc
 from utils.ac_analysis import solve_ac
 from utils.transient import solve_transient
+from utils.nonlinear import solve_nonlinear
 
 
 def render_schematic_lab():
