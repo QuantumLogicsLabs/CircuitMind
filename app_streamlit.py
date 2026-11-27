@@ -232,3 +232,7 @@ elif page == 'AC laboratory':
 elif page == 'Transient laboratory':
     from ui.transient_lab import render_transient_lab
     render_transient_lab()
+
+elif page == 'Schematic studio':
+    from ui.schematic_lab import render_schematic_lab
+    render_schematic_lab()
