@@ -20,7 +20,7 @@ def render_schematic_lab():
     st.caption('Default example: 10 V voltage divider.' if not uploaded else 'Imported schematic')
     st.json(netlist)
     st.download_button('Download netlist',json.dumps(netlist,indent=2),'netlist.json','application/json')
-    mode=st.radio('Analysis',['DC','AC','Transient'],horizontal=True)
+    mode=st.radio('Analysis',['DC','AC','Transient','Nonlinear DC'],horizontal=True)
     freq=st.number_input('Frequency (Hz)',min_value=0.001,value=1000.) if mode=='AC' else None
     stop=st.number_input('Duration (seconds)',min_value=1e-9,max_value=1e4,value=.005,format='%.9g') if mode=='Transient' else None
     if st.button('Simulate schematic',type='primary'):
