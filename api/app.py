@@ -269,3 +269,13 @@ def simulate(request: Request, req: CircuitRequest, _: None = Depends(verify_api
         return {"truth_table": truth_table(result["gate_json"])}
     except (ValueError, KeyError) as exc:
         raise HTTPException(422, detail=str(exc)) from exc
+
+
+@app.post('/simulate/dc', tags=['simulation'])
+@rl('10/minute')
+def simulate_dc(request: Request, netlist: dict, _: None = Depends(verify_api_key)):
+    from utils.analog import solve_dc
+    try:
+        return solve_dc(netlist)
+    except (ValueError, OverflowError) as exc:
+        raise HTTPException(422, detail=str(exc)) from exc
