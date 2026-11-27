@@ -181,3 +181,7 @@ CircuitMind is **proprietary software** — see [`LICENSE`](LICENSE) for the ful
 ---
 
 *CircuitMind — a practical circuit assistant, not a research model.*
+
+## Version 5 additions
+
+See [V5.md](V5.md) for transient waveform simulation, supported sources, API usage, CSV exports, numerical limits and validation results.
