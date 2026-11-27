@@ -113,6 +113,7 @@ elif page == 'Export':
     if st.button('Prepare export', type='primary'):
         st.session_state.export_result = services.export(circuit, fmt)
     result = st.session_state.get('export_result', {})
+    if result.get('format') != fmt and result.get('status') != 'error': result = {}
     if result.get('status') == 'error': st.error(result['message'])
     elif result.get('status') == 'success':
         actual = result['format']
