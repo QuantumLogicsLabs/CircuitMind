@@ -25,3 +25,5 @@ requests>=2.32.0
 
 # Nonlinear numerical solver
 numpy>=1.26
+
+pandas>=2.0
