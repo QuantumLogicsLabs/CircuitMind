@@ -395,3 +395,33 @@ def sweep_parameter(request: Request, req: ParameterSweepRequest, _: None = Depe
     from utils.parameter_sweep import parameter_sweep
     try: return parameter_sweep(**req.model_dump())
     except (ValueError, OverflowError) as exc: raise HTTPException(422, detail=str(exc)) from exc
+
+
+class ToleranceRequest(BaseModel):
+    netlist: dict
+    tolerances: dict[str, float]
+    node: str = Field(default='out', max_length=80)
+    samples: int = Field(default=30, ge=2, le=200, strict=True)
+    seed: int = Field(default=42, ge=0, le=4294967295, strict=True)
+    lower: float | None = None
+    upper: float | None = None
+
+
+@app.post('/simulate/tolerance', tags=['simulation'])
+@rl('3/minute')
+def simulate_tolerance(request: Request, req: ToleranceRequest, _: None = Depends(verify_api_key)):
+    from utils.design_analysis import tolerance_study
+    try: return tolerance_study(**req.model_dump())
+    except (ValueError, OverflowError) as exc: raise HTTPException(422, detail=str(exc)) from exc
+
+
+class OptimizeRequest(ParameterSweepRequest):
+    target: float
+
+
+@app.post('/simulate/optimize', tags=['simulation'])
+@rl('3/minute')
+def simulate_optimize(request: Request, req: OptimizeRequest, _: None = Depends(verify_api_key)):
+    from utils.design_analysis import optimize_value
+    try: return optimize_value(**req.model_dump())
+    except (ValueError, OverflowError) as exc: raise HTTPException(422, detail=str(exc)) from exc
