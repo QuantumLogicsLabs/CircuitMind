@@ -229,3 +229,6 @@ elif page == 'DC simulator':
 elif page == 'AC laboratory':
     from ui.ac_lab import render_ac_lab
     render_ac_lab()
+elif page == 'Transient laboratory':
+    from ui.transient_lab import render_transient_lab
+    render_transient_lab()
