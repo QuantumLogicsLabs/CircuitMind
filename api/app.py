@@ -42,7 +42,7 @@ logger = logging.getLogger("circuitmind")
 app = FastAPI(
     title="CircuitMind API",
     description="AI-powered circuit generator, explainer, and diagnostics tool",
-    version="2.0.0",
+    version="3.0.0",
     docs_url="/docs",
     redoc_url="/redoc",
 )
