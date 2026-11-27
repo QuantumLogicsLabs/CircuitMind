@@ -226,3 +226,6 @@ elif page == 'DC simulator':
         st.subheader('Branch currents and power')
         st.dataframe(result['elements'], hide_index=True)
         st.download_button('Download simulation', json.dumps(result, indent=2), 'dc_result.json', 'application/json')
+elif page == 'AC laboratory':
+    from ui.ac_lab import render_ac_lab
+    render_ac_lab()
