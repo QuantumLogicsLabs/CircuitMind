@@ -43,3 +43,16 @@ def test_transient_endpoint(monkeypatch):
     result=client.post('/simulate/transient',json=payload,headers=headers)
     assert result.status_code==200 and len(result.json()['rows'])==10
     assert client.post('/simulate/transient',json={**payload,'steps':1001},headers=headers).status_code==422
+
+
+def test_design_endpoints(monkeypatch):
+    from utils.analog import DIVIDER
+    monkeypatch.setattr(api,'API_KEY','test-key')
+    client=TestClient(api.app); headers={'x-api-key':'test-key'}
+    payload={'netlist':DIVIDER,'tolerances':{'R1':5},'samples':10}
+    assert client.post('/simulate/tolerance',json=payload).status_code==401
+    response=client.post('/simulate/tolerance',json=payload,headers=headers)
+    assert response.status_code==200 and response.json()['successful']==10
+    assert client.post('/simulate/tolerance',json={**payload,'samples':201},headers=headers).status_code==422
+    response=client.post('/simulate/optimize',json={'netlist':DIVIDER,'element_id':'R1','start':1000,'stop':3000,'points':3,'target':5},headers=headers)
+    assert response.status_code==200 and response.json()['best']['value']==1000
