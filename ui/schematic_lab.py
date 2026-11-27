@@ -25,7 +25,7 @@ def render_schematic_lab():
     stop=st.number_input('Duration (seconds)',min_value=1e-9,max_value=1e4,value=.005,format='%.9g') if mode=='Transient' else None
     if st.button('Simulate schematic',type='primary'):
         try:
-            result=solve_dc(netlist) if mode=='DC' else solve_ac(netlist,freq) if mode=='AC' else solve_transient(netlist,stop,200)
+            result=solve_nonlinear(netlist) if mode=='Nonlinear DC' else solve_dc(netlist) if mode=='DC' else solve_ac(netlist,freq) if mode=='AC' else solve_transient(netlist,stop,200)
             if mode=='Transient':
                 import pandas as pd
                 st.line_chart(pd.DataFrame([{'time_s':r['time_s'],**r['node_voltages_v']} for r in result['rows']]).set_index('time_s'))
