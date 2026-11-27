@@ -166,7 +166,7 @@ elif page == 'AI assistant':
                 messages.append({'role':'assistant','content':response.choices[0].message.content or 'No response.'})
             except Exception: messages.append({'role':'assistant','content':'AI service unavailable. Check your configuration.'})
             del messages[:-40]; st.rerun()
-else:
+elif page == 'Image recognition':
     st.write('Detect components from a schematic using the optional trained model.')
     st.warning('Connections are inferred by proximity; review them manually.')
     image = st.file_uploader('Schematic image', type=['png','jpg','jpeg'])
