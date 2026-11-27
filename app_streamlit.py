@@ -239,3 +239,8 @@ elif page == 'Schematic studio':
 elif page == 'Nonlinear laboratory':
     from ui.nonlinear_lab import render_nonlinear_lab
     render_nonlinear_lab()
+
+
+elif page == 'SPICE laboratory':
+    from ui.spice_lab import render_spice_lab
+    render_spice_lab()
