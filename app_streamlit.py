@@ -22,6 +22,7 @@ def save(circuit):
     st.session_state.history = [st.session_state.circuit] + st.session_state.history[:19]
     st.session_state.pop('analysis_result', None)
     st.session_state.pop('export_result', None)
+    st.session_state.pop('truth_result', None)
 
 with st.sidebar:
     st.title('⚡ CircuitMind')
