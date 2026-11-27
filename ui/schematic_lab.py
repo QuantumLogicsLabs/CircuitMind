@@ -9,7 +9,7 @@ from utils.nonlinear import solve_nonlinear
 
 
 def render_schematic_lab():
-    st.info('Start the visual editor with `python -m http.server 8080 --bind 127.0.0.1 --directory website/schematic` and open http://localhost:8080. Save your schematic JSON and upload it here.')
+    st.info('Start the API with uvicorn api.app:app --reload and open http://localhost:8000/studio/. Save your schematic JSON and upload it here.')
     uploaded=st.file_uploader('Open schematic JSON',type=['json'])
     try:
         if uploaded and uploaded.size>1_000_000: raise ValueError('File exceeds 1 MB.')
