@@ -329,3 +329,16 @@ def simulate_transient(request: Request, req: TransientRequest, _: None = Depend
         return solve_transient(**req.model_dump())
     except (ValueError, OverflowError) as exc:
         raise HTTPException(422, detail=str(exc)) from exc
+
+class SchematicRequest(BaseModel):
+    schematic: dict
+
+
+@app.post('/schematic/compile', tags=['simulation'])
+@rl('10/minute')
+def schematic_compile(request: Request, req: SchematicRequest, _: None = Depends(verify_api_key)):
+    from utils.schematic import compile_schematic
+    try:
+        return compile_schematic(req.schematic)
+    except ValueError as exc:
+        raise HTTPException(422, detail=str(exc)) from exc
