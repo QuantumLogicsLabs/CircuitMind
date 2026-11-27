@@ -26,8 +26,8 @@ def save(circuit):
 
 with st.sidebar:
     st.title('⚡ CircuitMind')
-    st.caption('ENGINEERING STUDIO / V8.0')
-    page = st.radio('Workspace', ['Overview', 'Generate', 'Circuit editor', 'Analyze', 'Export', 'Logic tutor', 'Truth table', 'AI assistant', 'Image recognition', 'Project library', 'DC simulator', 'AC laboratory', 'Transient laboratory', 'Schematic studio', 'Nonlinear laboratory', 'SPICE laboratory'])
+    st.caption('ENGINEERING STUDIO / V9.0')
+    page = st.radio('Workspace', ['Overview', 'Generate', 'Circuit editor', 'Analyze', 'Export', 'Logic tutor', 'Truth table', 'AI assistant', 'Image recognition', 'Project library', 'DC simulator', 'AC laboratory', 'Transient laboratory', 'Schematic studio', 'Nonlinear laboratory', 'SPICE laboratory', 'Design reliability'])
     st.divider()
     offline = st.toggle('Offline mode', value=os.getenv('CIRCUITMIND_OFFLINE', '').lower() in {'1','true','yes'}, help='Disable AI calls for this UI session.')
     st.caption('Offline rules' if offline or not os.getenv('GROQ_API_KEY') else 'Groq configured')
