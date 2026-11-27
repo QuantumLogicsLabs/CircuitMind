@@ -1,4 +1,4 @@
-# CircuitMind 4.0 — AC Engineering Studio
+# CircuitMind 5.0 — Transient Engineering Studio
 
 See [V4.md](V4.md) for current setup and AC analysis; [V3.md](V3.md) and [UPGRADE.md](UPGRADE.md) record earlier releases. Historical documentation follows.
 
