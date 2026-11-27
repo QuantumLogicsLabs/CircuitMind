@@ -185,3 +185,44 @@ elif page == 'Image recognition':
                 if not result['components']: st.warning('No components detected; existing workspace unchanged.')
                 else: save(result); st.success('Detected circuit saved. Review all connections.')
             except Exception: st.error('Detection unavailable. Check model weights, image and CV dependencies.')
+
+elif page == 'Project library':
+    from pathlib import Path
+    from utils.project_store import ProjectStore
+    st.caption('Persistent local SQLite storage. All users of this local instance share the library.')
+    try:
+        store = ProjectStore(os.getenv('CIRCUITMIND_DB', str(Path.home() / '.circuitmind' / 'projects.sqlite3')))
+        name = st.text_input('Project name', circuit['circuit_name'], max_chars=100)
+        if st.button('Save new revision', type='primary'):
+            revision = store.save(name, circuit)
+            st.success(f'Saved revision {revision}.')
+        projects = store.projects()
+        if projects:
+            st.dataframe(projects, hide_index=True, use_container_width=True)
+            project = st.selectbox('Project', projects, format_func=lambda p: p['name'])
+            revisions = store.revisions(project['id'])
+            rev = st.selectbox('Revision', revisions, format_func=lambda r: f"#{r['id']} · {r['created']} UTC")
+            if st.button('Load revision into workspace'):
+                save(store.load(rev['id'])); st.rerun()
+        else: st.info('No saved projects yet.')
+    except (ValueError, OSError, __import__('sqlite3').Error) as exc:
+        st.error(f'Project storage unavailable: {exc}')
+elif page == 'DC simulator':
+    from utils.analog import solve_dc, DIVIDER
+    st.write('Solve a linear DC circuit using explicit node connections. Values use ohms, volts and amperes.')
+    st.caption('Independent netlist workspace; this does not simulate the approximate generated circuit JSON. Ground is node 0. R, V and I elements are supported.')
+    raw = st.text_area('DC netlist JSON', json.dumps(DIVIDER, indent=2), height=350)
+    if st.button('Solve DC circuit', type='primary'):
+        try:
+            st.session_state.dc_solution = solve_dc(json.loads(raw))
+            st.session_state.dc_source = raw
+        except (ValueError, OverflowError) as exc:
+            st.session_state.pop('dc_solution', None); st.error(str(exc))
+    if st.session_state.get('dc_source') == raw and 'dc_solution' in st.session_state:
+        result = st.session_state.dc_solution
+        st.subheader('Node voltages')
+        st.bar_chart(result['node_voltages_v'])
+        st.dataframe([{'node':n,'voltage_v':v} for n,v in result['node_voltages_v'].items()], hide_index=True)
+        st.subheader('Branch currents and power')
+        st.dataframe(result['elements'], hide_index=True)
+        st.download_button('Download simulation', json.dumps(result, indent=2), 'dc_result.json', 'application/json')
