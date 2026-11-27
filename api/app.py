@@ -160,7 +160,7 @@ def root():
     return {
         "status": "running",
         "message": "CircuitMind API is live!",
-        "version": "8.0.0",
+        "version": "9.0.0",
     }
 
 @app.get("/health", tags=["health"])
