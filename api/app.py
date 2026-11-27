@@ -313,3 +313,19 @@ def simulate_sweep(request: Request, req: SweepRequest, _: None = Depends(verify
         return {'rows': frequency_sweep(**req.model_dump())}
     except (ValueError, OverflowError) as exc:
         raise HTTPException(422, detail=str(exc)) from exc
+
+
+class TransientRequest(BaseModel):
+    netlist: dict
+    stop_s: float = Field(ge=1e-9, le=1e4)
+    steps: int = Field(default=200, ge=2, le=1000, strict=True)
+
+
+@app.post('/simulate/transient', tags=['simulation'])
+@rl('3/minute')
+def simulate_transient(request: Request, req: TransientRequest, _: None = Depends(verify_api_key)):
+    from utils.transient import solve_transient
+    try:
+        return solve_transient(**req.model_dump())
+    except (ValueError, OverflowError) as exc:
+        raise HTTPException(422, detail=str(exc)) from exc
