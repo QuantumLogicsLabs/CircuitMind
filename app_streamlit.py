@@ -244,3 +244,8 @@ elif page == 'Nonlinear laboratory':
 elif page == 'SPICE laboratory':
     from ui.spice_lab import render_spice_lab
     render_spice_lab()
+
+
+elif page == 'Design reliability':
+    from ui.design_lab import render_design_lab
+    render_design_lab()
