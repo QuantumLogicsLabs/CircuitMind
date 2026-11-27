@@ -1,3 +1,7 @@
+# CircuitMind 8.0 — SPICE Engineering Studio
+
+See [V8.md](V8.md) for current setup, new SPICE laboratory and parameter sweep instructions. Historical documentation follows.
+
 # CircuitMind 7.0 — Nonlinear Engineering Studio
 
 See [V7.md](V7.md) for current setup, direct browser simulation, model limitations and tests. Earlier documentation follows.
