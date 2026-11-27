@@ -1,4 +1,4 @@
-# CircuitMind 3.0 — engineering workspace
+# CircuitMind 4.0 — AC Engineering Studio
 
 See [V3.md](V3.md) for current setup and features; [UPGRADE.md](UPGRADE.md) records version 2.0. Historical documentation follows.
 
