@@ -19,3 +19,16 @@ def test_api_endpoints(monkeypatch):
     from generate.generate import generate_with_rules
     result=client.post('/truth-table',json={'circuit_json':generate_with_rules('half adder')},headers=headers)
     assert result.status_code==200 and len(result.json()['truth_table'])==4
+
+
+def test_ac_endpoints(monkeypatch):
+    from utils.ac_analysis import RC_FILTER
+    monkeypatch.setattr(api,'API_KEY','test-key')
+    client=TestClient(api.app)
+    headers={'x-api-key':'test-key'}
+    payload={'netlist':RC_FILTER,'frequency_hz':100}
+    assert client.post('/simulate/ac',json=payload).status_code==401
+    assert client.post('/simulate/ac',json=payload,headers=headers).status_code==200
+    assert client.post('/simulate/ac',json={**payload,'frequency_hz':0},headers=headers).status_code==422
+    result=client.post('/simulate/sweep',json={'netlist':RC_FILTER,'start_hz':10,'stop_hz':1000,'points':3},headers=headers)
+    assert result.status_code==200 and len(result.json()['rows'])==3
