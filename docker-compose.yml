@@ -33,3 +33,6 @@ services:
     depends_on:
       - api
     restart: unless-stopped
+
+volumes:
+  project_data:
