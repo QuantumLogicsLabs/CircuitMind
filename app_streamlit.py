@@ -142,9 +142,13 @@ elif page == 'Truth table':
             from utils.logic_simulator import truth_table
             result = services.export(circuit, 'gate_json')
             rows = truth_table(result['gate_json'])
-            st.dataframe(rows, use_container_width=True, hide_index=True)
-            st.download_button('Download truth table', json.dumps(rows, indent=2), 'truth_table.json', 'application/json')
-        except (ValueError, KeyError) as exc: st.error(str(exc))
+            st.session_state.truth_result = rows
+        except (ValueError, KeyError) as exc:
+            st.session_state.pop('truth_result', None); st.error(str(exc))
+    if 'truth_result' in st.session_state:
+        rows = st.session_state.truth_result
+        st.dataframe(rows, use_container_width=True, hide_index=True)
+        st.download_button('Download truth table', json.dumps(rows, indent=2), 'truth_table.json', 'application/json')
 elif page == 'AI assistant':
     st.caption('Ask an electronics question. Requires a configured Groq key and online mode.')
     messages = st.session_state.setdefault('messages', [])
