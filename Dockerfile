@@ -1,7 +1,9 @@
 FROM python:3.11-slim
 
 # Non-root user for security
-RUN adduser --disabled-password --no-create-home appuser
+RUN adduser --disabled-password --gecos "" appuser
+
+RUN mkdir -p /home/appuser/.circuitmind && chown appuser:appuser /home/appuser/.circuitmind
 
 WORKDIR /app
 
