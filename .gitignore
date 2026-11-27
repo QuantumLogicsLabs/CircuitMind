@@ -76,3 +76,6 @@ Run_Locally.txt
 Backend Boolforge/
 Frontend Boolforge/
 prompt.txt
+
+*.sqlite3
+*.sqlite3-journal
