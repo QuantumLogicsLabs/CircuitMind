@@ -1,6 +1,6 @@
 # CircuitMind 3.0 — engineering workspace
 
-See [UPGRADE.md](UPGRADE.md) for the current Fedora instructions, new features, tests and limitations. The historical project documentation follows.
+See [V3.md](V3.md) for current setup and features; [UPGRADE.md](UPGRADE.md) records version 2.0. Historical documentation follows.
 
 # CircuitMind
 
