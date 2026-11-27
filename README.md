@@ -192,3 +192,7 @@ See [V5.md](V5.md) for transient waveform simulation, supported sources, API usa
 
 ## Version 6.0
 See [V6.md](V6.md) for the visual schematic editor, netlist compilation, and simulation workflow.
+
+## Version 9
+
+See [V9.md](V9.md) for tolerance analysis, discrete design optimization, new API endpoints and test limitations. Open Design reliability in Streamlit.
