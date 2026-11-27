@@ -22,3 +22,6 @@ schemdraw>=0.19
 # Web UI 
 streamlit>=1.35.0
 requests>=2.32.0
+
+# Nonlinear numerical solver
+numpy>=1.26
