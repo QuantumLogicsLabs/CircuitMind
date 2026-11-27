@@ -236,3 +236,6 @@ elif page == 'Transient laboratory':
 elif page == 'Schematic studio':
     from ui.schematic_lab import render_schematic_lab
     render_schematic_lab()
+elif page == 'Nonlinear laboratory':
+    from ui.nonlinear_lab import render_nonlinear_lab
+    render_nonlinear_lab()
