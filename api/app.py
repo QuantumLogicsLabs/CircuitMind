@@ -357,3 +357,41 @@ from fastapi.staticfiles import StaticFiles
 _schematic_dir = Path(__file__).resolve().parent.parent / 'website' / 'schematic'
 if _schematic_dir.is_dir():
     app.mount('/studio', StaticFiles(directory=str(_schematic_dir), html=True), name='studio')
+
+
+class SpiceImportRequest(BaseModel):
+    text: str = Field(max_length=50000)
+
+
+@app.post('/spice/import', tags=['simulation'])
+@rl('10/minute')
+def spice_import(request: Request, req: SpiceImportRequest, _: None = Depends(verify_api_key)):
+    from utils.spice import import_spice
+    try: return import_spice(req.text)
+    except ValueError as exc: raise HTTPException(422, detail=str(exc)) from exc
+
+
+@app.post('/spice/export', tags=['simulation'])
+@rl('10/minute')
+def spice_export(request: Request, netlist: dict, _: None = Depends(verify_api_key)):
+    from utils.spice import export_spice
+    try: return {'text': export_spice(netlist)}
+    except ValueError as exc: raise HTTPException(422, detail=str(exc)) from exc
+
+
+class ParameterSweepRequest(BaseModel):
+    netlist: dict
+    element_id: str = Field(max_length=80)
+    start: float
+    stop: float
+    points: int = Field(default=21, ge=2, le=60, strict=True)
+    node: str = Field(default='out', max_length=80)
+    logarithmic: bool = False
+
+
+@app.post('/simulate/parameter-sweep', tags=['simulation'])
+@rl('3/minute')
+def sweep_parameter(request: Request, req: ParameterSweepRequest, _: None = Depends(verify_api_key)):
+    from utils.parameter_sweep import parameter_sweep
+    try: return parameter_sweep(**req.model_dump())
+    except (ValueError, OverflowError) as exc: raise HTTPException(422, detail=str(exc)) from exc
