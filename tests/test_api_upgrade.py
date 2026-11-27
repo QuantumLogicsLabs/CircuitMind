@@ -32,3 +32,14 @@ def test_ac_endpoints(monkeypatch):
     assert client.post('/simulate/ac',json={**payload,'frequency_hz':0},headers=headers).status_code==422
     result=client.post('/simulate/sweep',json={'netlist':RC_FILTER,'start_hz':10,'stop_hz':1000,'points':3},headers=headers)
     assert result.status_code==200 and len(result.json()['rows'])==3
+
+
+def test_transient_endpoint(monkeypatch):
+    from utils.transient import RC_STEP
+    monkeypatch.setattr(api,'API_KEY','test-key')
+    client=TestClient(api.app); headers={'x-api-key':'test-key'}
+    payload={'netlist':RC_STEP,'stop_s':.005,'steps':10}
+    assert client.post('/simulate/transient',json=payload).status_code==401
+    result=client.post('/simulate/transient',json=payload,headers=headers)
+    assert result.status_code==200 and len(result.json()['rows'])==10
+    assert client.post('/simulate/transient',json={**payload,'steps':1001},headers=headers).status_code==422
