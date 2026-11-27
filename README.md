@@ -185,3 +185,6 @@ CircuitMind is **proprietary software** — see [`LICENSE`](LICENSE) for the ful
 ## Version 5 additions
 
 See [V5.md](V5.md) for transient waveform simulation, supported sources, API usage, CSV exports, numerical limits and validation results.
+
+## Version 6.0
+See [V6.md](V6.md) for the visual schematic editor, netlist compilation, and simulation workflow.
