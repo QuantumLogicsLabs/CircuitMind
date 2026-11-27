@@ -24,6 +24,9 @@ services:
       # The Streamlit container uses this environment variable to communicate 
       # with the FastAPI container internally over the Docker network
       - API_BASE_URL=http://api:7860
+      - CIRCUITMIND_DB=/home/appuser/.circuitmind/projects.sqlite3
+    volumes:
+      - project_data:/home/appuser/.circuitmind
     command: ["streamlit", "run", "app_streamlit.py", "--server.port", "8501", "--server.address", "0.0.0.0"]
     depends_on:
       - api
