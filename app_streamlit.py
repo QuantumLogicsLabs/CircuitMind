@@ -1,4 +1,4 @@
-"""CircuitMind 3.0 — modular local engineering workspace."""
+"""CircuitMind 4.0 — modular local engineering workspace."""
 import json
 import os
 import base64
