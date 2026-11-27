@@ -1,4 +1,4 @@
-# CircuitMind 8.0 — SPICE Engineering Studio
+# CircuitMind 9.0 — Design Reliability Studio
 
 See [V8.md](V8.md) for current setup, new SPICE laboratory and parameter sweep instructions. Historical documentation follows.
 
