@@ -21,6 +21,7 @@ def compile_schematic(design):
         for v in (value,x,y):
             if type(v) not in (float,int) or not -1e12 <= v <= 1e12: raise ValueError('Invalid numeric component field.')
         if kind in ('R','L','C') and value<1e-15: raise ValueError('Passive values must be positive.')
+        if kind=='D' and not 1e-30<=value<=1e-2: raise ValueError('Invalid diode saturation current.')
         if not 40<=x<=760 or not 40<=y<=460: raise ValueError('Component outside canvas.')
         clean.append({'id':name,'type':kind,'value':value,'x':x,'y':y})
         for pin in ('p',) if kind=='G' else ('p','n'): pins[f'{name}.{pin}']=f'{name}.{pin}'
