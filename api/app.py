@@ -342,3 +342,18 @@ def schematic_compile(request: Request, req: SchematicRequest, _: None = Depends
         return compile_schematic(req.schematic)
     except ValueError as exc:
         raise HTTPException(422, detail=str(exc)) from exc
+
+@app.post('/simulate/nonlinear', tags=['simulation'])
+@rl('3/minute')
+def simulate_nonlinear(request: Request, netlist: dict, _: None = Depends(verify_api_key)):
+    from utils.nonlinear import solve_nonlinear
+    try:
+        return solve_nonlinear(netlist)
+    except (ValueError, OverflowError) as exc:
+        raise HTTPException(422, detail=str(exc)) from exc
+
+from pathlib import Path
+from fastapi.staticfiles import StaticFiles
+_schematic_dir = Path(__file__).resolve().parent.parent / 'website' / 'schematic'
+if _schematic_dir.is_dir():
+    app.mount('/studio', StaticFiles(directory=str(_schematic_dir), html=True), name='studio')
