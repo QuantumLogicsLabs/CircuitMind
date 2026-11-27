@@ -3,7 +3,7 @@ import math
 import re
 from html import escape
 
-KINDS = {'R': 1000, 'C': 1e-6, 'L': .001, 'V': 5, 'I': .001, 'G': 0}
+KINDS = {'R': 1000, 'C': 1e-6, 'L': .001, 'V': 5, 'I': .001, 'G': 0, 'D': 1e-12}
 
 def compile_schematic(design):
     if not isinstance(design, dict): raise ValueError('Expected a schematic object.')
