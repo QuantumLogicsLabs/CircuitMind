@@ -154,6 +154,8 @@ class HintRequest(BaseModel):
     gates: list[dict] = Field(default_factory=list, max_length=500)
     wires: list[dict] = Field(default_factory=list, max_length=500)
     last_result: Optional[dict] = None
+    # What the circuit does now, simulated by the website: [{"inputs": {}, "outputs": {}}]
+    current_table: list[dict] = Field(default_factory=list, max_length=64)
 
     @model_validator(mode="after")
     def validate_graph(self):
@@ -277,8 +279,14 @@ def generate_and_explain(
     }
 
 
-from cv_module.cv_api import router as cv_router
-app.include_router(cv_router, dependencies=[Depends(verify_api_key)])
+# Optional: .vercelignore leaves cv_module/ out of the hosted build, and a missing
+# image module must not take the whole API down.
+try:
+    from cv_module.cv_api import router as cv_router
+except ImportError as exc:
+    logger.warning("Computer vision routes are off: %s", exc)
+else:
+    app.include_router(cv_router, dependencies=[Depends(verify_api_key)])
 
 
 @app.post("/truth-table", tags=["core"])
