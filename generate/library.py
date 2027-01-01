@@ -357,8 +357,24 @@ _LEAD = re.compile(
     r"^(?:(?:please|can you|could you)\s+)*(?:make|create|build|design|generate|draw|implement|give|show)\s+(?:me\s+)?"
     r"(?:an?\s+|the\s+)?(?:logic\s+|digital\s+)*(?:circuit\s+)?(?:for\s+|of\s+|that implements\s+)?(?:the\s+)?(?:boolean\s+)?"
     r"(?:expression\s+|equation\s+|function\s+)?", re.I)
+_OPERATORS = {"AND", "OR", "XOR", "XNOR", "NAND", "NOR", "NOT"}
 _SUM = re.compile(
     r"([A-Za-z]\w*)\s*\(\s*([A-Za-z]\w*(?:\s*,\s*[A-Za-z]\w*)*)\s*\)\s*=\s*(?:Σ|∑|sum|sigma)\s*m?\s*\(\s*([0-9]{1,3}(?:\s*,\s*[0-9]{1,3})*)\s*\)", re.I)
+
+
+def _uses_word_names(text):
+    """True for "FAN = POWER AND HOT", False for products such as "ABC OR DEF"."""
+    if not re.search(r"[&|!]|\b(?:and|or|xor|xnor|nand|nor|not)\b", text, re.I):
+        return False
+    for part in re.split(r"[,;\n]+", text):
+        for word in re.findall(r"[A-Za-z_]\w*", part.split("=")[-1]):
+            if len(word) < 3 or word != word.upper() or word in _OPERATORS:
+                continue
+            in_order = all(a < b for a, b in zip(word, word[1:]))
+            product = word.isalpha() and in_order and (word[-1] <= "H" or ord(word[-1]) - ord(word[0]) == len(word) - 1)
+            if not product:
+                return True
+    return False
 
 
 def from_expression(prompt):
@@ -379,18 +395,21 @@ def from_expression(prompt):
         return None
     if re.search(r"\b(?:LED|LCD|LDR|USB|PCB|RGB|CPU|ALU|RAM|ROM|BCD)\b", text):
         return None
+    words = _uses_word_names(text)
+    # Word names must be in capitals, so that English is not read as an equation.
+    variable = r"[A-Z][A-Z0-9_]{0,39}" if words else r"[A-Za-z][0-9]{0,2}"
     inputs, found = set(), []
     for part in filter(str.strip, re.split(r"[,;\n]+", text)):
         match = re.fullmatch(r"\s*(?:([A-Za-z]\w*)(?:\s*\([^)=]*\))?\s*=)?([^=]+)", part)
         if not match:
             return None
         try:
-            ast = parse_expression(match[2], textbook=True)
+            ast = parse_expression(match[2], textbook=not words)
         except CircuitError:
             return None
         names = names_in(ast)
         # Only short variable names: "half adder" is English, not A AND B.
-        if ast[0] in ("name", "const") or not names or not all(re.fullmatch(r"[A-Za-z][0-9]{0,2}", n) for n in names):
+        if ast[0] in ("name", "const") or not names or "CLK" in names or not all(re.fullmatch(variable, n) for n in names):
             return None
         inputs |= names
         found.append((match[1], ast))
