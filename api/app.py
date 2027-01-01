@@ -25,7 +25,7 @@ from slowapi.extension import _rate_limit_exceeded_handler
 
 # ── LOCAL MODULES ───────────────────────────────────────────────
 from utils.circuit_schema import validate_circuit
-from generate.generate import generate_circuit, generate_from_truth_table
+from generate.generate import generate_circuit, generate_from_truth_table, modify_circuit
 from generate.synth import CircuitError
 from explain.explain_module import explain_circuit
 from diagnose.diagnose_module import diagnose_circuit
@@ -119,6 +119,8 @@ class GenerateRequest(BaseModel):
     inputs: list[str] = Field(default_factory=list, max_length=6)
     outputs: list[str] = Field(default_factory=list, max_length=32)
     truth_table: list[dict] = Field(default_factory=list, max_length=64)
+    # {"title", "logic"} of a circuit. The prompt is then a change to it.
+    current: Optional[dict] = None
 
     @field_validator("prompt")
     @classmethod
@@ -156,6 +158,8 @@ class HintRequest(BaseModel):
     last_result: Optional[dict] = None
     # What the circuit does now, simulated by the website: [{"inputs": {}, "outputs": {}}]
     current_table: list[dict] = Field(default_factory=list, max_length=64)
+    equations: list[str] = Field(default_factory=list, max_length=32)
+    has_memory: bool = False
 
     @model_validator(mode="after")
     def validate_graph(self):
@@ -196,6 +200,8 @@ def generate(
             result = generate_from_truth_table(req.prompt, req.inputs, req.outputs, req.truth_table)
         except CircuitError as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
+    elif req.current:
+        result = modify_circuit(req.prompt, req.current)
     else:
         result = generate_circuit(req.prompt, digital_only=req.digital_only)
     if "error" in result:

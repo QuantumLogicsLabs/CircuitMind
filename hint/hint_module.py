@@ -87,6 +87,44 @@ def _simulated_rows(payload: dict) -> list:
     ]
 
 
+_EXPLAIN_PROMPT = (
+    "You are a digital logic tutor explaining a circuit to a beginner. You get the "
+    "circuit's gates and wires, its equations, and rows from a real simulator. The "
+    "simulated rows are exact: never contradict them, and never invent behaviour.\n\n"
+    "Write three short paragraphs separated by a blank line, in plain English and "
+    "without Markdown, symbols such as ∧ or headings:\n"
+    "1. What the circuit does, in one or two sentences. Use the names of its inputs "
+    "and outputs, and real-world meaning only where the names make it obvious.\n"
+    "2. How the signal travels from the inputs through the gates to the outputs.\n"
+    "3. One thing to try with the input switches, and what will happen.\n"
+    "At most 120 words in total."
+)
+
+
+def _explain_with_rules(payload: dict) -> str:
+    gates = payload.get("gates", [])
+    if not gates:
+        return "The canvas is empty, so there is nothing to explain yet."
+    kinds = [g.get("type") for g in gates if g.get("type") not in ("INPUT", "OUTPUT")]
+    counts = ", ".join(f"{kinds.count(k)} {k}" for k in dict.fromkeys(kinds)) or "no gates"
+    parts = [
+        f"This circuit turns {', '.join(payload.get('inputs', [])) or 'no inputs'} into "
+        f"{', '.join(payload.get('outputs', [])) or 'no outputs'} using {counts}."
+    ]
+    if payload.get("has_memory"):
+        parts.append("It has memory: its outputs also depend on what happened before, not only on the switches.")
+    elif payload.get("equations"):
+        parts.append("As equations: " + "; ".join(payload["equations"][:8]) + ".")
+    rows = _simulated_rows(payload)
+    for name in rows[0]["outputs"] if rows else []:
+        on = [r for r in rows if r["outputs"].get(name) == 1]
+        text = f"{name} is on in {len(on)} of {len(rows)} input combinations"
+        if on:
+            text += ", for example when " + ", ".join(f"{k}={v}" for k, v in on[0]["inputs"].items())
+        parts.append(text + ".")
+    return "\n\n".join(parts[:2] + [" ".join(parts[2:])] if len(parts) > 2 else parts)
+
+
 def _summarize_circuit(gates: list, wires: list) -> str:
     if not gates:
         return "The canvas is empty — no gates placed yet."
@@ -134,6 +172,11 @@ def _build_user_prompt(payload: dict) -> str:
             for row in rows[:32]
         ]
         parts.append(f"\nWhat it does now (simulated, {len(shown)} of {len(rows)} rows):\n" + "\n".join(shown))
+
+    if payload.get("has_memory"):
+        parts.append("\nThe circuit has memory (feedback), so no table of inputs and outputs can describe it.")
+    elif payload.get("equations"):
+        parts.append("\nEquations of the current circuit:\n" + "\n".join(e[:400] for e in payload["equations"][:16]))
 
     failing_rows = last_result.get("failing_rows") or []
     if last_result.get("error"):
@@ -192,7 +235,7 @@ def _identify_circuit(payload: dict) -> str:
 
     return title or "Unknown circuit"
 
-def _hint_with_llm(payload: dict) -> str:
+def _hint_with_llm(payload: dict, system_prompt: str = _SYSTEM_PROMPT) -> str:
     if not GROQ_AVAILABLE:
         raise RuntimeError("Groq not installed. Run: pip install groq")
 
@@ -202,13 +245,13 @@ def _hint_with_llm(payload: dict) -> str:
 
     client = Groq(api_key=api_key, max_retries=0)
     messages = [
-        {"role": "system", "content": _SYSTEM_PROMPT},
+        {"role": "system", "content": system_prompt},
         {"role": "user", "content": _build_user_prompt(payload)},
     ]
     # A busy or retired model must not end the hint, so the next one is tried.
-    # The website waits 20 s in total.
+    # Past the deadline the built-in answer is better than a longer wait.
     models = list(dict.fromkeys(m for m in (os.getenv("GROQ_MODEL"), "openai/gpt-oss-120b", "openai/gpt-oss-20b") if m))
-    deadline = time.monotonic() + 16
+    deadline = time.monotonic() + 10
     failure = RuntimeError("LLM returned an empty hint")
     for model in models:
         remaining = deadline - time.monotonic()
@@ -221,7 +264,7 @@ def _hint_with_llm(payload: dict) -> str:
                 # Reasoning models spend part of this budget thinking before they reply.
                 max_tokens=1024,
                 temperature=0.2,
-                timeout=min(8.0, remaining),
+                timeout=min(6.0, remaining),
                 **({"extra_body": {"reasoning_effort": "low"}} if model.startswith("openai/gpt-oss") else {}),
             )
         except Exception as exc:
@@ -315,6 +358,7 @@ def generate_hint(payload: dict) -> dict:
     Supports:
     - normal hint requests
     - circuit identification requests
+    - "explain" requests: what the circuit does and how
 
     Output:
     {
@@ -332,16 +376,18 @@ def generate_hint(payload: dict) -> dict:
                 "circuit_name": circuit_name,
             }
 
+    explain = payload.get("request_type") == "explain"
+    with_rules = _explain_with_rules if explain else _hint_with_rules
     if os.getenv("CIRCUITMIND_OFFLINE", "").lower() in {"1", "true", "yes"}:
-        return {"hint": _hint_with_rules(payload), "source": "rule-based"}
+        return {"hint": with_rules(payload), "source": "rule-based"}
     try:
-        hint_text = _hint_with_llm(payload)
+        hint_text = _hint_with_llm(payload, _EXPLAIN_PROMPT if explain else _SYSTEM_PROMPT)
         source = "llm"
     except Exception as e:
         logger.warning(
             f"LLM hint unavailable ({type(e).__name__}), falling back to rule-based hint"
         )
-        hint_text = _hint_with_rules(payload)
+        hint_text = with_rules(payload)
         source = "rule-based"
 
     return {"hint": hint_text, "source": source}

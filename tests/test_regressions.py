@@ -1,3 +1,4 @@
+import pytest
 import json
 from diagnose.diagnose_module import diagnose_circuit
 from cv_module.topology_extraction import adapt_netlist_to_schema
@@ -102,3 +103,69 @@ def test_api_starts_without_the_image_module():
     code = "import sys; sys.modules['cv_module'] = None; import api.app as a; assert a.app"
     run = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True)
     assert run.returncode == 0, run.stderr
+
+
+# ── Changing and explaining a circuit ─────────────────────────────────────────
+
+def _count(logic, steps, **inputs):
+    """Output readings after each rising clock edge."""
+    from generate.synth import build_circuit, simulate
+    circuit = build_circuit(logic)
+    _, state, _ = simulate(circuit, {})
+    seen = []
+    for values in steps:
+        _, state, _ = simulate(circuit, {**values, "CLK": 0}, state)
+        shown, state, _ = simulate(circuit, {**values, "CLK": 1}, state)
+        seen.append(shown["Q1"] * 2 + shown["Q0"])
+    return seen
+
+
+def test_exact_changes(monkeypatch):
+    from generate import generate as gen
+    from generate import modify
+    monkeypatch.setattr(modify, "design_change", lambda _: pytest.fail("needed AI"))
+    counter = gen.generate_circuit("2-bit counter")
+    current = {"title": "2-Bit Up Counter", "logic": counter["logic"]}
+
+    reset = gen.modify_circuit("add a reset", current)
+    off, on = {"RESET": 0}, {"RESET": 1}
+    assert _count(reset["logic"], [off, off, on, off]) == [1, 2, 0, 1]
+    assert "RESET" not in current["logic"]["inputs"]  # the original is untouched
+    assert "already has RESET" in gen.modify_circuit("Add a reset button.", {"title": "x", "logic": reset["logic"]})["error"]
+
+    hold = gen.modify_circuit("add an enable", current)
+    assert _count(hold["logic"], [{"EN": 1}, {"EN": 0}, {"EN": 1}]) == [1, 1, 2]
+
+    adder = {"title": "Half Adder", "logic": gen.generate_circuit("half adder")["logic"]}
+    for text in ("use only NAND gates", "make it NAND only", "only nand"):
+        nand = gen.modify_circuit(text, adder)
+        assert "xor" not in " ".join(nand["components"]) and nand["logic"]["only"] == "NAND"
+    assert "no memory" in gen.modify_circuit("add a reset", adder)["error"]
+    assert "without memory" in gen.modify_circuit("use only NAND gates", current)["error"]
+
+
+def test_other_changes_use_ai_and_keep_the_gate_limit(monkeypatch):
+    from generate import generate as gen
+    from generate import modify
+    asked = []
+
+    def design(prompt):
+        asked.append(prompt)
+        return {"title": "", "note": "", "sequential": False,
+                "logic": {"inputs": ["A", "B", "C"], "signals": [], "registers": [], "outputs": [{"name": "Y", "expr": "A & B & C"}]}}
+
+    monkeypatch.setattr(modify, "design_change", design)
+    logic = {"inputs": ["A", "B"], "outputs": [{"name": "Y", "expr": "A & B"}], "only": "NAND"}
+    result = gen.modify_circuit("add a third input C", {"title": "My AND", "logic": logic})
+    assert result["circuit_name"] == "My AND" and result["logic"]["only"] == "NAND" and result["warning"]
+    assert "add a third input C" in asked[0] and "A & B" in asked[0]
+    for bad in ({}, {"logic": "x"}, {"logic": {"inputs": ["A"]}}, {"logic": {"inputs": [1], "outputs": [{"name": "Y", "expr": "A"}]}}):
+        assert "error" in gen.modify_circuit("add a reset", bad)
+
+
+def test_offline_explanation(monkeypatch):
+    from hint.hint_module import generate_hint
+    monkeypatch.setenv("CIRCUITMIND_OFFLINE", "1")
+    text = generate_hint(_seatbelt(request_type="explain", equations=["ALARM = IGN.BELT'"]))["hint"]
+    assert "1 NOT, 1 AND" in text and "ALARM = IGN.BELT'" in text and "1 of 4" in text
+    assert "has memory" in generate_hint(_seatbelt(request_type="explain", has_memory=True, current_table=[]))["hint"]
