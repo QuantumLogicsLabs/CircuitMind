@@ -169,3 +169,25 @@ def test_offline_explanation(monkeypatch):
     text = generate_hint(_seatbelt(request_type="explain", equations=["ALARM = IGN.BELT'"]))["hint"]
     assert "1 NOT, 1 AND" in text and "ALARM = IGN.BELT'" in text and "1 of 4" in text
     assert "has memory" in generate_hint(_seatbelt(request_type="explain", has_memory=True, current_table=[]))["hint"]
+
+
+def test_hint_prompt_fits_the_request_and_learner(monkeypatch):
+    from types import SimpleNamespace as NS
+    from hint import hint_module
+    sent = []
+
+    def create(messages, **_):
+        sent.append([m["content"] for m in messages])
+        return NS(choices=[NS(message=NS(content="ok"))])
+
+    monkeypatch.setenv("GROQ_API_KEY", "test")
+    monkeypatch.delenv("CIRCUITMIND_OFFLINE", raising=False)
+    monkeypatch.setattr(hint_module, "GROQ_AVAILABLE", True)
+    monkeypatch.setattr(hint_module, "Groq", lambda **_: NS(chat=NS(completions=NS(create=create))), raising=False)
+    fix = _seatbelt(request_type="fix", finding="Change OR to AND.", learner_level="advanced")
+    assert hint_module.generate_hint(fix) == {"hint": "ok", "source": "llm"}
+    assert "already found the fix" in sent[0][0] and "Boolean algebra" in sent[0][0] and "Change OR to AND." in sent[0][1]
+    hint_module.generate_hint(_seatbelt(learner_level="nonsense"))
+    assert "beginner" in sent[1][0]
+    monkeypatch.setenv("CIRCUITMIND_OFFLINE", "1")
+    assert hint_module.generate_hint(fix)["hint"] == "Change OR to AND."
