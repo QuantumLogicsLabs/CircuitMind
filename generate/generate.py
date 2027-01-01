@@ -3,7 +3,11 @@ CircuitMind - Generate Module
 generate/generate.py
 
 Converts a natural language prompt into a structured circuit JSON.
-Strategy: LLM (Groq) first → rule-based fallback if LLM is unavailable.
+
+Digital logic: exact equations (library.py) → AI-written equations (designer.py).
+Both are wired and checked by synth.py, and the result carries a "logic" field
+from which /export rebuilds the gates.
+Everything else (LEDs, motors, ...): LLM → rule-based fallback.
 """
 
 import json
@@ -13,11 +17,9 @@ import logging
 
 logger = logging.getLogger(__name__)
 
-try:
-    from groq import Groq
-    GROQ_AVAILABLE = True
-except ImportError:
-    GROQ_AVAILABLE = False
+from generate.designer import AIUnavailableError, NotDigitalError, ask, design_circuit, make_client, models
+from generate.library import from_expression, from_library
+from generate.synth import CircuitError, build_circuit, spec_from_truth_table
 
 try:
     from dotenv import load_dotenv
@@ -38,31 +40,89 @@ def validate_input(prompt: str) -> str:
     return prompt.strip()
 
 
+# ── Digital Logic ──────────────────────────────────────────────────────────────
+
+def _digital_result(title, note, logic, source, warning=""):
+    """
+    Describes built logic in the shared circuit format. "components" and
+    "connections" are for people and the other modules; "logic" is exact.
+    """
+    circuit = build_circuit(logic)
+    totals, seen, names = {}, {}, {}
+    for g in circuit["gates"]:
+        totals[g["type"]] = totals.get(g["type"], 0) + 1
+    for g in circuit["gates"]:
+        kind = g["type"].lower()
+        if kind == "input":
+            name = f"input_{g['label'].lower()}"
+        elif kind == "output":
+            name = f"{g['label'].lower()}_output"
+        else:
+            seen[kind] = seen.get(kind, 0) + 1
+            name = f"{kind}{seen[kind]}" if totals[g["type"]] > 1 else kind
+        names[g["id"]] = name
+    result = {
+        "circuit_name": title[:200],
+        "components":   list(names.values()),
+        "connections":  [f"{names[w['fromId']]} -> {names[w['toId']]}" for w in circuit["wires"]],
+        "confidence":   "medium" if warning else "high",
+        "description":  note or title,
+        "source":       source,
+        "logic":        logic,
+    }
+    if warning:
+        result["warning"] = warning
+    return result
+
+
+_ONLY_GATE = re.compile(
+    r"[\s,]+(?:using|with|from|by using)\s+(?:only\s+|just\s+)?(?:\d+\s+)?(nand|nor)(?:\s+gates?)?(?:\s+only)?\s*[.!]?$", re.I)
+
+
+def split_gate_restriction(prompt: str) -> tuple:
+    """'full adder using only NAND gates' -> ('full adder', 'NAND')"""
+    match = _ONLY_GATE.search(prompt)
+    return (prompt[:match.start()], match[1].upper()) if match and match.start() >= 3 else (prompt, None)
+
+
+def _restrict(design: dict, only) -> dict:
+    if not only:
+        return design
+    return {**design, "title": f"{design['title']} ({only} Only)", "logic": {**design["logic"], "only": only}}
+
+
+def generate_exact(prompt: str) -> dict | None:
+    """Equations and standard circuits, without AI. Raises CircuitError if unsupported."""
+    found = from_expression(prompt) or from_library(prompt)
+    if not found:
+        rest, only = split_gate_restriction(prompt)
+        found = only and (from_expression(rest) or from_library(rest))
+        found = found and _restrict(found, only)
+    return _digital_result(found["title"], found["note"], found["logic"], "rule-based") if found else None
+
+
+def generate_from_truth_table(title: str, inputs: list, outputs: list, rows: list) -> dict:
+    logic = spec_from_truth_table(inputs, outputs, rows)
+    return _digital_result(title, "Built from the truth table.", logic, "truth-table")
+
+
+def generate_with_ai_logic(prompt: str) -> dict:
+    rest, only = split_gate_restriction(prompt)
+    design = design_circuit(rest)
+    design = _restrict({**design, "title": design["title"] or rest}, only)
+    warning = (
+        "Designed by AI and checked on a sample sequence. Step through it with CLK to confirm it does what you want."
+        if design["sequential"] else
+        "Designed by AI and checked on sample inputs. Confirm it with the truth table."
+    )
+    return _digital_result(design["title"], design["note"], design["logic"], "llm", warning)
+
+
 # ── Rule-Based Fallback ────────────────────────────────────────────────────────
 
 _RULES = [
-    # ── Digital Logic Circuits ──────────────────────────────────────────────────
-    (["odd parity", "odd_parity"],              "Odd Parity Generator",    ["input_a", "input_b", "input_c", "xor1", "xnor2", "parity_output"], ["input_a -> xor1 -> xnor2 -> parity_output", "input_b -> xor1", "input_c -> xnor2"], "3-bit odd parity generator circuit"),
-    (["even parity", "even_parity"],            "Even Parity Generator",   ["input_a", "input_b", "input_c", "xor1", "xor2", "parity_output"], ["input_a -> xor1 -> xor2 -> parity_output", "input_b -> xor1", "input_c -> xor2"], "3-bit even parity generator circuit"),
-    # Use full phrases here — matching is substring OR, so ["half", "adder"]
-    # would also fire on "half subtractor" (and vice versa) because of "half".
-    (["half subtractor", "half-subtractor", "half_subtractor", "halfsubtractor"],
-                                               "Half Subtractor Circuit",  ["input_a", "input_b", "xor", "not", "and", "diff_output", "borrow_output"], ["input_a -> xor -> diff_output", "input_b -> xor", "input_a -> not -> and -> borrow_output", "input_b -> and"], "Half subtractor circuit computing difference and borrow"),
-    (["full subtractor", "full-subtractor", "full_subtractor", "fullsubtractor"],
-                                               "Full Subtractor Circuit",  ["input_a", "input_b", "bin", "xor1", "xor2", "not1", "and1", "not2", "and2", "or", "diff_output", "borrow_output"], ["input_a -> xor1 -> xor2 -> diff_output", "input_b -> xor1", "bin -> xor2", "input_a -> not1 -> and1 -> or -> borrow_output", "input_b -> and1", "xor1 -> not2 -> and2 -> or", "bin -> and2"], "Full subtractor circuit with borrow-in"),
-    (["half adder", "half-adder", "half_adder", "halfadder"],
-                                               "Half Adder Circuit",       ["input_a", "input_b", "xor", "and", "sum_output", "carry_output"], ["input_a -> xor -> sum_output", "input_b -> xor", "input_a -> and -> carry_output", "input_b -> and"], "Half adder circuit computing sum and carry"),
-    (["full adder", "full-adder", "full_adder", "fulladder"],
-                                               "Full Adder Circuit",       ["input_a", "input_b", "cin", "xor1", "xor2", "and1", "and2", "or", "sum_output", "cout"], ["input_a -> xor1 -> xor2 -> sum_output", "input_b -> xor1", "cin -> xor2", "input_a -> and1 -> or -> cout", "input_b -> and1", "xor1 -> and2 -> or", "cin -> and2"], "Full adder circuit with carry-in"),
-    (["multiplexer", "mux"],                    "2-to-1 Multiplexer",      ["input_a", "input_b", "sel", "not", "and1", "and2", "or", "output"], ["input_a -> and1 -> or -> output", "sel -> not -> and1", "input_b -> and2 -> or", "sel -> and2"], "2-to-1 multiplexer circuit"),
-    (["demultiplexer", "demux"],                "1-to-2 Demultiplexer",    ["input_din", "sel", "not", "and1", "and2", "output_y0", "output_y1"], ["input_din -> and1 -> output_y0", "sel -> not -> and1", "input_din -> and2 -> output_y1", "sel -> and2"], "1-to-2 demultiplexer circuit"),
-    (["decoder"],                               "2-to-4 Decoder",          ["input_a", "input_b", "not_a", "not_b", "and0", "and1", "and2", "and3", "y0", "y1", "y2", "y3"], ["input_a -> not_a -> and0 -> y0", "input_b -> not_b -> and0", "input_a -> and1 -> y1", "input_b -> not_b -> and1", "input_a -> not_a -> and2 -> y2", "input_b -> and2", "input_a -> and3 -> y3", "input_b -> and3"], "2-to-4 line decoder circuit"),
-    (["comparator"],                            "1-Bit Comparator",        ["input_a", "input_b", "not_a", "not_b", "xnor", "and_gt", "and_lt", "eq_out", "gt_out", "lt_out"], ["input_a -> xnor -> eq_out", "input_b -> xnor", "input_a -> and_gt -> gt_out", "input_b -> not_b -> and_gt", "input_a -> not_a -> and_lt -> lt_out", "input_b -> and_lt"], "1-bit magnitude comparator"),
-    (["xnor"], "XNOR Circuit", ["input_a", "input_b", "xnor", "output"], ["input_a -> xnor -> output", "input_b -> xnor"], "2-input XNOR gate circuit"),
-    (["xor"],                           "XOR / XNOR Circuit",       ["input_a", "input_b", "xor", "output"],                ["input_a -> xor -> output", "input_b -> xor"], "2-input XOR gate circuit"),
-    (["logic gate", "logic circuit"],           "Logic Gate Circuit",       ["input_a", "input_b", "and", "or", "output"],          ["input_a -> and -> or -> output", "input_b -> and", "input_b -> or"], "Combinational logic gate circuit"),
     # ── Analog / IC Circuits ─────────────────────────────────────────────────────
-    (["led", "light"],                         "LED Circuit",              ["battery", "resistor", "led"],                          ["battery -> resistor -> led"],                        "Basic LED circuit with current-limiting resistor"),
+    (["led", "(?<!traffic )light"],                         "LED Circuit",              ["battery", "resistor", "led"],                          ["battery -> resistor -> led"],                        "Basic LED circuit with current-limiting resistor"),
     (["motor"],                                "Motor Circuit",            ["battery", "switch", "dc_motor"],                       ["battery -> switch -> dc_motor"],                     "Basic DC motor circuit with on/off switch"),
     (["buzzer"],                               "Buzzer Circuit",           ["battery", "resistor", "buzzer"],                       ["battery -> resistor -> buzzer"],                     "Buzzer circuit with resistor for sound output"),
     (["fan"],                                  "Fan Circuit",              ["battery", "switch", "capacitor", "dc_motor"],          ["battery -> switch -> capacitor -> dc_motor"],        "Fan circuit with capacitor for smooth startup"),
@@ -81,7 +141,7 @@ def _build_rule_patterns(rules):
     for keywords, name, components, connections, description in rules:
         patterns = []
         for kw in keywords:
-            escaped = re.escape(kw)
+            escaped = kw if kw.startswith("(?") else re.escape(kw)
             if kw.endswith(('x', 'ch', 'sh')):
                 pat = rf'(?<![a-z0-9]){escaped}(?:es|s)?(?![a-z0-9])'
             else:
@@ -94,6 +154,12 @@ def _build_rule_patterns(rules):
 _COMPILED_RULES = _build_rule_patterns(_RULES)
 
 def generate_with_rules(prompt: str) -> dict:
+    try:
+        exact = generate_exact(prompt)
+    except CircuitError as exc:
+        return _error(str(exc), "UNSUPPORTED")
+    if exact:
+        return exact
     p = prompt.lower()
     for pattern, name, components, connections, description in _COMPILED_RULES:
         if pattern.search(p):
@@ -110,7 +176,7 @@ def generate_with_rules(prompt: str) -> dict:
         "components":   [],
         "connections":  [],
         "confidence":   "low",
-        "description":  "Circuit not recognised. Try: led, motor, buzzer, fan, temperature, solar, 555 timer, rc filter.",
+        "description":  "Circuit not recognised. Try: 4-bit adder, 4-to-1 multiplexer, A AND B OR C, led, motor, 555 timer, rc filter.",
         "source":       "rule-based",
     }
 
@@ -118,7 +184,7 @@ def generate_with_rules(prompt: str) -> dict:
 # ── LLM Generation ────────────────────────────────────────────────────────────
 
 _SYSTEM_PROMPT = (
-    "You are a circuit generator AI. "
+    "You are a generator of electronic (non-logic) circuits. "
     "Convert user requests into circuit JSON. "
     "Reply ONLY with valid JSON — no explanation, no markdown, no code blocks.\n"
     "IMPORTANT: Use ONLY these exact component names — no prefixes, values, or modifiers:\n"
@@ -143,30 +209,20 @@ _USER_TEMPLATE = (
 )
 
 def generate_with_llm(prompt: str) -> dict:
-    if not GROQ_AVAILABLE:
-        raise RuntimeError("Groq not installed. Run: pip install groq")
-
-    api_key = os.environ.get("GROQ_API_KEY")
-    if not api_key:
-        raise RuntimeError("GROQ_API_KEY not set in environment")
-
-    client = Groq(api_key=api_key, timeout=20.0, max_retries=1)
-    completion = client.chat.completions.create(
-        model=os.getenv("GROQ_MODEL", "llama-3.3-70b-versatile"),
-        messages=[
-            {"role": "system", "content": _SYSTEM_PROMPT},
-            {"role": "user",   "content": _USER_TEMPLATE.format(prompt=prompt)},
-        ],
-        max_tokens=512,
-        temperature=0.2,
-    )
-
-    raw = completion.choices[0].message.content.strip()
-
-    # Strip accidental markdown fences
-    if raw.startswith("```"):
-        parts = raw.split("```")
-        raw = parts[1].lstrip("json").strip() if len(parts) > 1 else raw
+    client = make_client()
+    messages = [
+        {"role": "system", "content": _SYSTEM_PROMPT},
+        {"role": "user",   "content": _USER_TEMPLATE.format(prompt=prompt)},
+    ]
+    raw, failure = None, None
+    for model in models():
+        try:
+            raw = ask(client, model, messages, max_tokens=1500)
+            break
+        except Exception as exc:
+            failure = exc
+    if raw is None:
+        raise failure
 
     result = json.loads(raw)   # raises JSONDecodeError if invalid
     if not isinstance(result, dict) or not all(isinstance(result.get(k), list) and all(isinstance(x, str) and x.strip() for x in result[k]) for k in ("components", "connections")) or not isinstance(result.get("circuit_name"), str):
@@ -179,21 +235,48 @@ def generate_with_llm(prompt: str) -> dict:
 
 # ── Public API ────────────────────────────────────────────────────────────────
 
-def generate_circuit(user_prompt: str) -> dict:
+def _error(message: str, code: str) -> dict:
+    return {"error": message, "error_code": code, "components": [], "connections": []}
+
+
+def generate_circuit(user_prompt: str, digital_only: bool = False) -> dict:
     """
     Main entry point.
-    Input:  user text e.g. 'make me a LED circuit'
+    Input:  user text e.g. 'make me a LED circuit' or '4-bit adder'
     Output: circuit JSON dict — never raises, always returns.
+    digital_only: for the BoolForge canvas, which can only show logic gates.
     """
     try:
         clean_prompt = validate_input(user_prompt)
+        exact = generate_exact(clean_prompt)
+    except CircuitError as e:
+        return _error(str(e), "UNSUPPORTED")
     except ValueError as e:
-        return {"error": str(e), "error_code": "INVALID_INPUT", "components": [], "connections": []}
+        return _error(str(e), "INVALID_INPUT")
+    if exact:
+        return exact
 
-    if os.getenv("CIRCUITMIND_OFFLINE", "").lower() in {"1", "true", "yes"}:
-        return generate_with_rules(clean_prompt)
+    offline = os.getenv("CIRCUITMIND_OFFLINE", "").lower() in {"1", "true", "yes"}
     try:
-        logger.info("Attempting LLM generation via Groq")
+        if offline:
+            raise AIUnavailableError("Offline mode is on.")
+        return generate_with_ai_logic(clean_prompt)
+    except NotDigitalError:
+        if digital_only:
+            return _error('Only digital logic circuits can be drawn here. Try "full adder", "4-to-1 multiplexer" or "A AND B OR C".', "NOT_DIGITAL")
+    except CircuitError as e:
+        logger.warning("No valid AI design: %s", e)
+        if digital_only:
+            if "-only versions" in str(e):
+                return _error(str(e), "UNSUPPORTED")
+            return _error("The AI could not produce a correct circuit for that. Try describing the inputs and outputs in more detail.", "NO_VALID_DESIGN")
+    except AIUnavailableError as e:
+        logger.warning("AI design unavailable: %s", e)
+        if digital_only:
+            return _error('AI generation is unavailable right now. Standard circuits ("4-bit adder") and equations ("A AND B OR C") still work.', "AI_UNAVAILABLE")
+        return generate_with_rules(clean_prompt)
+
+    try:
         return generate_with_llm(clean_prompt)
     except Exception as e:
         logger.warning("LLM unavailable (%s), falling back to rule-based generation", type(e).__name__)

@@ -154,16 +154,22 @@ def _hint_with_llm(payload: dict) -> str:
         raise RuntimeError("GROQ_API_KEY not set in environment")
 
     client = Groq(api_key=api_key, timeout=20.0, max_retries=1)
+    model = os.getenv("GROQ_MODEL", "llama-3.3-70b-versatile")
     completion = client.chat.completions.create(
-        model=os.getenv("GROQ_MODEL", "llama-3.3-70b-versatile"),
+        model=model,
         messages=[
             {"role": "system", "content": _SYSTEM_PROMPT},
             {"role": "user", "content": _build_user_prompt(payload)},
         ],
-        max_tokens=220,
+        # Reasoning models spend part of this budget thinking before they reply.
+        max_tokens=1024,
         temperature=0.4,
+        **({"extra_body": {"reasoning_effort": "low"}} if model.startswith("openai/gpt-oss") else {}),
     )
-    return completion.choices[0].message.content.strip()
+    hint = (completion.choices[0].message.content or "").strip()
+    if not hint:
+        raise RuntimeError("LLM returned an empty hint")
+    return hint
 
 
 # ── Rule-Based Fallback ────────────────────────────────────────────────────────

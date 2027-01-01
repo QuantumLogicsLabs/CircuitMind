@@ -3,6 +3,12 @@ from itertools import product
 
 ARITY = {'INPUT':0,'OUTPUT':1,'BUFFER':1,'NOT':1,'AND':2,'OR':2,'XOR':2,'XNOR':2,'NAND':2,'NOR':2}
 
+MULTI_INPUT = {'AND','OR','XOR','XNOR','NAND','NOR'}
+
+def _arity(gate):
+    count = gate.get('inputs')
+    return count if gate['type'] in MULTI_INPUT and type(count) is int and 2<=count<=8 else ARITY[gate['type']]
+
 def truth_table(graph):
     gates = graph['gates']; wires = graph['wires']
     if len(gates)>200 or len(wires)>500:
@@ -19,10 +25,10 @@ def truth_table(graph):
     for w in wires:
         source,target,pin = w['fromId'],w['toId'],w['toIndex']
         if source not in by_id or target not in by_id: raise ValueError('Wire references unknown gate.')
-        if by_id[source]['type']=='OUTPUT' or type(pin) is not int or not 0<=pin<ARITY[by_id[target]['type']] or pin in pins[target]: raise ValueError('Invalid or multiply driven gate input.')
+        if by_id[source]['type']=='OUTPUT' or type(pin) is not int or not 0<=pin<_arity(by_id[target]) or pin in pins[target]: raise ValueError('Invalid or multiply driven gate input.')
         pins[target][pin]=source
     for gid,g in by_id.items():
-        if len(pins[gid])!=ARITY[g['type']]: raise ValueError(f"Unconnected inputs: {g['label']}")
+        if len(pins[gid])!=_arity(g): raise ValueError(f"Unconnected inputs: {g['label']}")
     remaining=set(by_id); order=[]
     while remaining:
         ready=[gid for gid in by_id if gid in remaining and not (set(pins[gid].values()) & remaining)]
@@ -34,15 +40,15 @@ def truth_table(graph):
         for gid in order:
             kind=by_id[gid]['type']
             if kind=='INPUT': continue
-            args=[values[pins[gid][i]] for i in range(ARITY[kind])]
+            args=[values[pins[gid][i]] for i in range(len(pins[gid]))]
             if kind in ('OUTPUT','BUFFER'): value=args[0]
             elif kind=='NOT': value=not args[0]
             elif kind=='AND': value=all(args)
             elif kind=='NAND': value=not all(args)
             elif kind=='OR': value=any(args)
             elif kind=='NOR': value=not any(args)
-            elif kind=='XOR': value=args[0]!=args[1]
-            else: value=args[0]==args[1]
+            elif kind=='XOR': value=sum(args)%2==1
+            else: value=sum(args)%2==0
             values[gid]=value
         rows.append({g['label']:int(values[g['id']]) for g in inputs+outputs})
     return rows

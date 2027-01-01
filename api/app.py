@@ -25,10 +25,11 @@ from slowapi.extension import _rate_limit_exceeded_handler
 
 # ── LOCAL MODULES ───────────────────────────────────────────────
 from utils.circuit_schema import validate_circuit
-from generate.generate import generate_circuit
+from generate.generate import generate_circuit, generate_from_truth_table
+from generate.synth import CircuitError
 from explain.explain_module import explain_circuit
 from diagnose.diagnose_module import diagnose_circuit
-from export.export_module import export_module
+from export.export_module import export_module, generate_gate_json_from_logic
 from hint.hint_module import generate_hint
 
 # ── LOGGING ──────────────────────────────────────────────────────
@@ -112,6 +113,12 @@ def rl(limit: str):
 # ── REQUEST MODELS ───────────────────────────────────────────────
 class GenerateRequest(BaseModel):
     prompt: str
+    # Set by the DLS website, whose canvas can only show logic gates.
+    digital_only: bool = False
+    # With a truth table the circuit is built from it, without AI.
+    inputs: list[str] = Field(default_factory=list, max_length=6)
+    outputs: list[str] = Field(default_factory=list, max_length=32)
+    truth_table: list[dict] = Field(default_factory=list, max_length=64)
 
     @field_validator("prompt")
     @classmethod
@@ -169,8 +176,12 @@ def health():
 
 # ── CORE ENDPOINTS ───────────────────────────────────────────────
 
+# All website users reach this API through one backend address, so this limit is
+# shared between them; the backend applies its own limit per user.
+GENERATE_RATE_LIMIT = os.environ.get("GENERATE_RATE_LIMIT", "60/minute")
+
 @app.post("/generate", tags=["core"])
-@rl("5/minute")
+@rl(GENERATE_RATE_LIMIT)
 def generate(
     request: Request,
     req: GenerateRequest,
@@ -178,10 +189,20 @@ def generate(
 ):
     logger.info("Generate request received")
 
-    result = generate_circuit(req.prompt)
+    if req.inputs and req.outputs and req.truth_table:
+        try:
+            result = generate_from_truth_table(req.prompt, req.inputs, req.outputs, req.truth_table)
+        except CircuitError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+    else:
+        result = generate_circuit(req.prompt, digital_only=req.digital_only)
     if "error" in result:
-        raise HTTPException(status_code=422, detail=result["error"])
+        unavailable = result.get("error_code") == "AI_UNAVAILABLE"
+        raise HTTPException(status_code=503 if unavailable else 422, detail=result["error"])
 
+    # Saves the website a second call to /export.
+    if req.digital_only:
+        result["gate_json"] = generate_gate_json_from_logic(result["logic"])
     return result
 
 
