@@ -19,6 +19,7 @@ logger = logging.getLogger(__name__)
 
 from generate.designer import AIUnavailableError, NotDigitalError, ask, design_circuit, make_client, models
 from generate.library import from_expression, from_library
+from generate.modify import change_circuit
 from generate.synth import CircuitError, build_circuit, spec_from_truth_table
 
 try:
@@ -106,16 +107,19 @@ def generate_from_truth_table(title: str, inputs: list, outputs: list, rows: lis
     return _digital_result(title, "Built from the truth table.", logic, "truth-table")
 
 
+def _ai_warning(sequential: bool) -> str:
+    return (
+        "Designed by AI and checked on a sample sequence. Step through it with CLK to confirm it does what you want."
+        if sequential else
+        "Designed by AI and checked on sample inputs. Confirm it with the truth table."
+    )
+
+
 def generate_with_ai_logic(prompt: str) -> dict:
     rest, only = split_gate_restriction(prompt)
     design = design_circuit(rest)
     design = _restrict({**design, "title": design["title"] or rest}, only)
-    warning = (
-        "Designed by AI and checked on a sample sequence. Step through it with CLK to confirm it does what you want."
-        if design["sequential"] else
-        "Designed by AI and checked on sample inputs. Confirm it with the truth table."
-    )
-    return _digital_result(design["title"], design["note"], design["logic"], "llm", warning)
+    return _digital_result(design["title"], design["note"], design["logic"], "llm", _ai_warning(design["sequential"]))
 
 
 # ── Rule-Based Fallback ────────────────────────────────────────────────────────
@@ -237,6 +241,27 @@ def generate_with_llm(prompt: str) -> dict:
 
 def _error(message: str, code: str) -> dict:
     return {"error": message, "error_code": code, "components": [], "connections": []}
+
+
+def modify_circuit(change: str, current: dict) -> dict:
+    """
+    Applies a change such as "add a reset" to {"title", "logic"}.
+    Never raises; errors come back like those of generate_circuit.
+    """
+    try:
+        result = change_circuit(validate_input(change), current)
+        warning = _ai_warning(result["sequential"]) if result["source"] == "llm" else ""
+        return _digital_result(result["title"], result["note"], result["logic"], result["source"], warning)
+    except NotDigitalError:
+        return _error("That change needs parts that aren't digital logic, so it can't be drawn here.", "NOT_DIGITAL")
+    except CircuitError as e:
+        logger.warning("Change not possible: %s", e)
+        return _error(str(e), "UNSUPPORTED")
+    except ValueError as e:
+        return _error(str(e), "INVALID_INPUT")
+    except AIUnavailableError as e:
+        logger.warning("AI change unavailable: %s", e)
+        return _error('The AI is unavailable right now. "Use only NAND gates", "add a reset" and "add an enable" still work.', "AI_UNAVAILABLE")
 
 
 def generate_circuit(user_prompt: str, digital_only: bool = False) -> dict:

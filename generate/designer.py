@@ -189,6 +189,11 @@ def design_circuit(prompt, client=None):
     return design
 
 
+def design_change(prompt):
+    """Like design_circuit for a change to one person's circuit, so nothing is kept."""
+    return _design(prompt, make_client())
+
+
 def _design(prompt, client):
     deadline = time.monotonic() + TOTAL_TIMEOUT
     queue, busy = models(), {}
