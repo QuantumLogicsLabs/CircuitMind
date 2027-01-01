@@ -160,6 +160,8 @@ class HintRequest(BaseModel):
     current_table: list[dict] = Field(default_factory=list, max_length=64)
     equations: list[str] = Field(default_factory=list, max_length=32)
     has_memory: bool = False
+    learner_level: str = "beginner"
+    finding: str = Field(default="", max_length=2000)  # a fix the website has simulated
 
     @model_validator(mode="after")
     def validate_graph(self):

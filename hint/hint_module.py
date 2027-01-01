@@ -90,7 +90,10 @@ def _simulated_rows(payload: dict) -> list:
 _EXPLAIN_PROMPT = (
     "You are a digital logic tutor explaining a circuit to a beginner. You get the "
     "circuit's gates and wires, its equations, and rows from a real simulator. The "
-    "simulated rows are exact: never contradict them, and never invent behaviour.\n\n"
+    "simulated rows are exact: never contradict them, and never invent behaviour.\n"
+    "Describe only what the circuit does. Do not judge whether it is right, wrong or "
+    "useful; a simulator does that. Take names at face value: BELT = 1 means the belt "
+    "is on and BELT = 0 that it is off. Never assume inverted or active-low meanings.\n\n"
     "Write three short paragraphs separated by a blank line, in plain English and "
     "without Markdown, symbols such as ∧ or headings:\n"
     "1. What the circuit does, in one or two sentences. Use the names of its inputs "
@@ -99,6 +102,21 @@ _EXPLAIN_PROMPT = (
     "3. One thing to try with the input switches, and what will happen.\n"
     "At most 120 words in total."
 )
+
+
+_FIX_PROMPT = (
+    "You are a digital logic tutor. A student's circuit has a mistake. A simulator "
+    "has already found the fix, and it is correct. Do not question it, repeat it or "
+    "suggest a different one. Explain in at most 60 words why the circuit was wrong "
+    "and why the fix works, using the names of the inputs and outputs and one "
+    "concrete row. Write plain text without Markdown."
+)
+
+_LEVELS = {
+    "beginner": "The reader is a beginner. Use everyday words and say on and off. Avoid jargon and equations.",
+    "intermediate": "The reader knows the basic gates and truth tables. Short equations are fine.",
+    "advanced": "The reader is advanced. Be brief and technical: use Boolean algebra, and mention simplifications or hazards only if they really apply.",
+}
 
 
 def _explain_with_rules(payload: dict) -> str:
@@ -178,6 +196,9 @@ def _build_user_prompt(payload: dict) -> str:
     elif payload.get("equations"):
         parts.append("\nEquations of the current circuit:\n" + "\n".join(e[:400] for e in payload["equations"][:16]))
 
+    if payload.get("finding"):
+        parts.append(f"\nThe fix, found by simulation: {payload['finding']}")
+
     failing_rows = last_result.get("failing_rows") or []
     if last_result.get("error"):
         parts.append(f"\nLast submit attempt error: {last_result['error']}")
@@ -244,8 +265,9 @@ def _hint_with_llm(payload: dict, system_prompt: str = _SYSTEM_PROMPT) -> str:
         raise RuntimeError("GROQ_API_KEY not set in environment")
 
     client = Groq(api_key=api_key, max_retries=0)
+    level = _LEVELS.get(payload.get("learner_level"), _LEVELS["beginner"])
     messages = [
-        {"role": "system", "content": system_prompt},
+        {"role": "system", "content": f"{system_prompt}\n\n{level}"},
         {"role": "user", "content": _build_user_prompt(payload)},
     ]
     # A busy or retired model must not end the hint, so the next one is tried.
@@ -359,6 +381,7 @@ def generate_hint(payload: dict) -> dict:
     - normal hint requests
     - circuit identification requests
     - "explain" requests: what the circuit does and how
+    - "fix" requests: why the simulated fix in "finding" works
 
     Output:
     {
@@ -376,12 +399,14 @@ def generate_hint(payload: dict) -> dict:
                 "circuit_name": circuit_name,
             }
 
-    explain = payload.get("request_type") == "explain"
-    with_rules = _explain_with_rules if explain else _hint_with_rules
+    prompt, with_rules = {
+        "explain": (_EXPLAIN_PROMPT, _explain_with_rules),
+        "fix": (_FIX_PROMPT, lambda p: p.get("finding") or _hint_with_rules(p)),
+    }.get(payload.get("request_type"), (_SYSTEM_PROMPT, _hint_with_rules))
     if os.getenv("CIRCUITMIND_OFFLINE", "").lower() in {"1", "true", "yes"}:
         return {"hint": with_rules(payload), "source": "rule-based"}
     try:
-        hint_text = _hint_with_llm(payload, _EXPLAIN_PROMPT if explain else _SYSTEM_PROMPT)
+        hint_text = _hint_with_llm(payload, prompt)
         source = "llm"
     except Exception as e:
         logger.warning(
