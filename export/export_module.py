@@ -12,6 +12,7 @@ import json
 import logging
 from collections import defaultdict, deque
 from datetime import datetime, timezone
+from generate.synth import CircuitError, build_circuit
 from utils.component_resolver import _normalize, _fuzzy_match
 
 logger = logging.getLogger(__name__)
@@ -300,18 +301,22 @@ def _layout_gates(gates: list, wires: list) -> None:
     for gid in queue:
         layer[gid] = 0
 
-    while queue:
+    placed = set()
+    while len(placed) < len(ids):
+        if not queue:
+            # Feedback loop: continue from a gate that already has an input placed.
+            waiting = [gid for gid in ids if gid not in placed]
+            queue.append(next((gid for gid in waiting if gid in layer), waiting[0]))
         u = queue.popleft()
-        for v in succs[u]:
-            layer[v] = max(layer.get(v, 0), layer.get(u, 0) + 1)
+        if u in placed:
+            continue
+        placed.add(u)
+        layer.setdefault(u, 0)
+        for v in succs[u] - placed:
+            layer[v] = max(layer.get(v, 0), layer[u] + 1)
             indegree[v] -= 1
             if indegree[v] == 0:
                 queue.append(v)
-
-    max_assigned = max(layer.values(), default=0)
-    for gid in ids:
-        if gid not in layer:
-            layer[gid] = max_assigned + 1
 
     by_id = {g["id"]: g for g in gates}
     logic_layers = [
@@ -394,6 +399,22 @@ def generate_gate_json(circuit_name: str, components: list, connections: list) -
     }
 
 
+def generate_gate_json_from_logic(logic: dict) -> dict:
+    """Exact gates for digital circuits; names in "components" are not parsed."""
+    circuit = build_circuit(logic)
+    gates, wires = circuit["gates"], circuit["wires"]
+    _layout_gates(gates, wires)
+    return {
+        "gates":           gates,
+        "wires":           wires,
+        "gateIdCounter":   len(gates),
+        "wireIdCounter":   len(wires),
+        "inputCounter":    sum(g["type"] == "INPUT" for g in gates),
+        "outputCounter":   sum(g["type"] == "OUTPUT" for g in gates),
+        "exportedAt":      datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z"),
+    }
+
+
 # ── Main Entry Point ───────────────────────────────────────────────────────────
 
 def export_module(json_input: str, export_format: str = "spice") -> dict:
@@ -456,7 +477,13 @@ def export_module(json_input: str, export_format: str = "spice") -> dict:
         }
 
     # gate_json
-    gate_data = generate_gate_json(name, components, connections)
+    if data.get("logic") is not None:
+        try:
+            gate_data = generate_gate_json_from_logic(data["logic"])
+        except CircuitError as exc:
+            return {"status": "error", "message": str(exc)}
+    else:
+        gate_data = generate_gate_json(name, components, connections)
     return {
         "status":       "success",
         "format":       "gate_json",
